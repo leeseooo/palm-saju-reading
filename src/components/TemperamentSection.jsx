@@ -1,0 +1,51 @@
+import Card from './Card'
+import ElementBalance from './ElementBalance'
+import ReportActions from './ReportActions'
+import SectionHeader from './SectionHeader'
+
+function TemperamentSection({
+  analysis,
+  exportError,
+  isExporting,
+  onDownloadImage,
+  onDownloadPdf,
+}) {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-12 md:px-8 lg:px-10">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <SectionHeader
+          eyebrow="Core Temperament"
+          title="핵심 기질 요약"
+          description="도파민 도사가 손금과 사주 기운을 엮어 돈, 연애, 일의 흐름으로 번역했습니다."
+        />
+        <ReportActions
+          isExporting={isExporting}
+          onDownloadImage={onDownloadImage}
+          onDownloadPdf={onDownloadPdf}
+        />
+      </div>
+      {exportError ? (
+        <p
+          className="mb-4 rounded-xl border border-gold/35 bg-paper/82 px-4 py-3 text-sm text-gold-dark"
+          data-html2canvas-ignore="true"
+          role="alert"
+        >
+          {exportError}
+        </p>
+      ) : null}
+      <div className="grid gap-4 md:grid-cols-2">
+        {analysis.temperamentSummary.map((item) => (
+          <Card key={item.title}>
+            <h3 className="font-serif text-2xl text-ink">{item.title}</h3>
+            <p className="mt-4 leading-8 text-ink-soft">{item.body}</p>
+          </Card>
+        ))}
+      </div>
+      <Card className="mt-4">
+        <ElementBalance elements={analysis.elements} />
+      </Card>
+    </section>
+  )
+}
+
+export default TemperamentSection

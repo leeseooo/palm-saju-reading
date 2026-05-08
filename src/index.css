@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-black: #0b0907;
+  --color-ink: #15120e;
+  --color-ink-soft: #5c5146;
+  --color-ivory: #f6f0e3;
+  --color-paper: #fbf6ea;
+  --color-brown: #3f2d22;
+  --color-gold: #b08a3c;
+  --color-gold-dark: #80611f;
+  --color-hanji: #efe6d5;
+  --font-serif: 'Songti SC', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at 24% 16%, rgba(176, 138, 60, 0.16), transparent 32%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.52), rgba(64, 43, 28, 0.08)),
+    #efe6d5;
+  font-family: var(--font-sans);
+  color: #15120e;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  opacity: 0.34;
+  background-image:
+    linear-gradient(90deg, rgba(21, 18, 14, 0.045) 1px, transparent 1px),
+    linear-gradient(rgba(21, 18, 14, 0.035) 1px, transparent 1px),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px);
+  background-size: 42px 42px, 42px 42px, 12px 12px;
+}
+
+::selection {
+  background: rgba(176, 138, 60, 0.28);
+}
+
+#root {
+  min-height: 100svh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img,
+svg {
+  display: block;
+}

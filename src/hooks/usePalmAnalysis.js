@@ -38,12 +38,6 @@ export function usePalmAnalysis() {
         if (step.done) {
           setAnalysis(createPalmAnalysis(file))
           setAnalysisState('complete')
-          window.setTimeout(() => {
-            interpretationRef.current?.scrollIntoView({
-              behavior: 'smooth',
-              block: 'start',
-            })
-          }, 120)
           return
         }
 

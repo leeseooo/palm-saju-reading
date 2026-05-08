@@ -1,4 +1,9 @@
-const lineSets = {
+import type { OverlayVariant, PalmLineCalibration } from '../types'
+
+type PalmLineKey = 'heart' | 'head' | 'life' | 'fate'
+type PalmLineSet = Record<PalmLineKey, number[]>
+
+const lineSets: Record<OverlayVariant, PalmLineSet> = {
   longLife: {
     heart: [25, 43, 39, 35, 56, 35, 76, 39],
     head: [24, 54, 41, 50, 58, 53, 77, 62],
@@ -26,11 +31,11 @@ const labelPositions = {
   fate: { left: 55, top: 76, label: '운명선', tone: 'gold' },
 }
 
-function clamp(value, min, max) {
+function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-function toPath(points, calibration) {
+function toPath(points: number[], calibration: PalmLineCalibration) {
   const curveBoost = 1 + calibration.edgeWeight * 0.12
   const adjusted = points.map((point, index) => {
     const isX = index % 2 === 0
@@ -45,7 +50,12 @@ function toPath(points, calibration) {
   return `M${adjusted[0]} ${adjusted[1]} C${adjusted[2]} ${adjusted[3]} ${adjusted[4]} ${adjusted[5]} ${adjusted[6]} ${adjusted[7]}`
 }
 
-function ImagePalmOverlay({ variant = 'longLife', calibration }) {
+interface ImagePalmOverlayProps {
+  variant?: OverlayVariant
+  calibration?: Partial<PalmLineCalibration>
+}
+
+function ImagePalmOverlay({ variant = 'longLife', calibration }: ImagePalmOverlayProps) {
   const lines = lineSets[variant] ?? lineSets.longLife
   const mappedCalibration = {
     scaleX: calibration?.scaleX ?? 1,

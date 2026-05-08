@@ -1,4 +1,9 @@
-function AnalysisOverlay({ loadingMessage, progress }) {
+interface AnalysisOverlayProps {
+  loadingMessage: string
+  progress: number
+}
+
+function AnalysisOverlay({ loadingMessage, progress }: AnalysisOverlayProps) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/62 px-5 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-2xl border border-gold/35 bg-black/88 p-7 text-center text-gold-dark">

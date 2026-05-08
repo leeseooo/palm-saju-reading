@@ -1,9 +1,11 @@
 import { Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import type { OverlayVariant, PalmLineCalibration } from '../types'
 import ImagePalmOverlay from './ImagePalmOverlay'
 import PalmLineArt from './PalmLineArt'
 
-const defaultCalibration = {
+const defaultCalibration: PalmLineCalibration = {
   scaleX: 1,
   scaleY: 1,
   shiftX: 0,
@@ -11,12 +13,12 @@ const defaultCalibration = {
   edgeWeight: 0,
 }
 
-function clamp(value, min, max) {
+function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-function loadImage(file) {
-  return new Promise((resolve, reject) => {
+function loadImage(file: File) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
     const objectUrl = URL.createObjectURL(file)
 
@@ -32,7 +34,7 @@ function loadImage(file) {
   })
 }
 
-async function estimatePalmLineCalibration(file) {
+async function estimatePalmLineCalibration(file: File): Promise<PalmLineCalibration> {
   try {
     const image = await loadImage(file)
     const canvas = document.createElement('canvas')
@@ -40,6 +42,9 @@ async function estimatePalmLineCalibration(file) {
     canvas.width = size
     canvas.height = size
     const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) {
+      return defaultCalibration
+    }
 
     context.drawImage(image, 0, 0, size, size)
 
@@ -89,6 +94,15 @@ async function estimatePalmLineCalibration(file) {
   }
 }
 
+interface HandUploadProps {
+  isAnalyzing: boolean
+  loadingMessage: string
+  progress: number
+  overlayVariant: OverlayVariant
+  showPalmMarks: boolean
+  onImageSelected: (file: File) => void
+}
+
 function HandUpload({
   isAnalyzing,
   loadingMessage,
@@ -96,10 +110,10 @@ function HandUpload({
   overlayVariant,
   showPalmMarks,
   onImageSelected,
-}) {
-  const [previewUrl, setPreviewUrl] = useState(null)
+}: HandUploadProps) {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [overlayCalibration, setOverlayCalibration] = useState(defaultCalibration)
-  const objectUrlRef = useRef(null)
+  const objectUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
     return () => {
@@ -109,7 +123,7 @@ function HandUpload({
     }
   }, [])
 
-  const handleImageChange = async (event) => {
+  const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
 
     if (objectUrlRef.current) {

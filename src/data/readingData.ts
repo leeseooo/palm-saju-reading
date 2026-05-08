@@ -1,4 +1,6 @@
-export const temperamentSummary = [
+import type { PalmAnalysis } from '../types'
+
+export const temperamentSummary: PalmAnalysis['temperamentSummary'] = [
   {
     title: '기본 기질',
     body: '겉으로는 차분하지만 안쪽에는 오래 숙성되는 추진력이 있습니다. 급하게 타오르기보다 방향이 선명해질 때 깊게 몰입하는 흐름입니다.',
@@ -17,7 +19,7 @@ export const temperamentSummary = [
   },
 ]
 
-export const palmReadings = [
+export const palmReadings: PalmAnalysis['palmReadings'] = [
   {
     line: '감정선',
     title: '인간관계와 정서 흐름',
@@ -48,7 +50,7 @@ export const palmReadings = [
   },
 ]
 
-export const energyPhases = [
+export const energyPhases: PalmAnalysis['energyPhases'] = [
   {
     phase: '상승기',
     text: '준비된 기준이 외부 기회와 맞물리는 구간입니다. 작게 시작한 일이 신뢰를 얻으며 확장됩니다.',
@@ -63,7 +65,7 @@ export const energyPhases = [
   },
 ]
 
-export const elements = [
+export const elements: PalmAnalysis['elements'] = [
   { name: '목', label: '성장', strength: '보완' },
   { name: '화', label: '표현', strength: '중간' },
   { name: '토', label: '중심', strength: '강조' },
@@ -74,7 +76,7 @@ export const elements = [
 export const initialFinalReading =
   '손 이미지를 업로드하면 생명선, 두뇌선, 감정선, 운명선의 흐름을 바탕으로 청년기, 중년기, 노년기의 운세 포인트를 뽑아냅니다. 결과는 사주적 기운과 손금 상징을 결합한 엔터테인먼트 리딩으로 제공됩니다.'
 
-export const initialFinalSections = [
+export const initialFinalSections: PalmAnalysis['finalSections'] = [
   {
     title: '한 줄 요약',
     body: '손 이미지를 올리면 도파민 도사가 손금과 사주의 기운을 엮어 돈, 연애, 일의 흐름을 뽑아냅니다.',
@@ -91,7 +93,7 @@ export const loadingMessages = [
   '오행의 언어로 기질과 운의 방향을 엮고 있습니다.',
 ]
 
-export const initialAnalysis = {
+export const initialAnalysis: PalmAnalysis = {
   temperamentSummary,
   palmReadings,
   energyPhases,
@@ -101,12 +103,12 @@ export const initialAnalysis = {
   overlayVariant: 'longLife',
 }
 
-export function createPalmAnalysis(file) {
+export function createPalmAnalysis(file: File): PalmAnalysis {
   const fileSignal = file?.name?.length ?? 0
   const sizeSignal = Math.round((file?.size ?? 0) / 1024)
   const pattern = (fileSignal + sizeSignal) % 3
 
-  const analyses = [
+  const analyses: PalmAnalysis[] = [
     {
       overlayVariant: 'longLife',
       elements: [

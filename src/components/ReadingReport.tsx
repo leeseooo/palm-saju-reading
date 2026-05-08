@@ -1,7 +1,18 @@
+import type { ExportImageFormat, InterpretationRef, PalmAnalysis, ReportRef } from '../types'
 import EnergyFlowSection from './EnergyFlowSection'
 import FinalReadingSection from './FinalReadingSection'
 import PalmInterpretationSection from './PalmInterpretationSection'
 import TemperamentSection from './TemperamentSection'
+
+interface ReadingReportProps {
+  analysis: PalmAnalysis
+  exportError: string
+  interpretationRef: InterpretationRef
+  isExporting: boolean
+  onDownloadImage: (format: ExportImageFormat) => void
+  onDownloadPdf: () => void
+  reportRef: ReportRef
+}
 
 function ReadingReport({
   analysis,
@@ -11,7 +22,7 @@ function ReadingReport({
   onDownloadImage,
   onDownloadPdf,
   reportRef,
-}) {
+}: ReadingReportProps) {
   return (
     <div ref={reportRef} data-export-report="true" className="bg-hanji">
       <TemperamentSection

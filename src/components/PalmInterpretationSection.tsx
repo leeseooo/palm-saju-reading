@@ -1,9 +1,18 @@
 import { Sparkles } from 'lucide-react'
+import type { InterpretationRef, PalmAnalysis } from '../types'
 import Card from './Card'
 import PalmLineArt from './PalmLineArt'
 import SectionHeader from './SectionHeader'
 
-function PalmInterpretationSection({ analysis, interpretationRef }) {
+interface PalmInterpretationSectionProps {
+  analysis: PalmAnalysis
+  interpretationRef: InterpretationRef
+}
+
+function PalmInterpretationSection({
+  analysis,
+  interpretationRef,
+}: PalmInterpretationSectionProps) {
   return (
     <section
       ref={interpretationRef}

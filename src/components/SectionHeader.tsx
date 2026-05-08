@@ -1,4 +1,10 @@
-function SectionHeader({ eyebrow, title, description }) {
+interface SectionHeaderProps {
+  eyebrow: string
+  title: string
+  description?: string
+}
+
+function SectionHeader({ eyebrow, title, description }: SectionHeaderProps) {
   return (
     <div className="mb-8 max-w-3xl">
       <p className="mb-3 text-xs font-semibold uppercase tracking-[0.28em] text-gold">

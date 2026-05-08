@@ -1,6 +1,12 @@
+import type { TextSection } from '../types'
 import Card from './Card'
 
-function FinalReadingSection({ finalReading, finalSections }) {
+interface FinalReadingSectionProps {
+  finalReading: string
+  finalSections: TextSection[]
+}
+
+function FinalReadingSection({ finalReading, finalSections }: FinalReadingSectionProps) {
   return (
     <section className="mx-auto max-w-6xl px-5 pb-20 pt-12 md:px-8 lg:px-10">
       <Card className="border-gold/30 bg-black text-gold-dark">

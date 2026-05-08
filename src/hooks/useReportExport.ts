@@ -5,14 +5,16 @@ import {
   captureReportCanvas,
   downloadBlob,
 } from '../utils/reportExport'
+import type { ExportImageFormat, ReportRef } from '../types'
 
 const REPORT_FILE_NAME = 'palm-saju-reading-report'
+type ExportTask = (reportElement: HTMLDivElement) => Promise<void>
 
-export function useReportExport(reportRef) {
+export function useReportExport(reportRef: ReportRef) {
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState('')
 
-  const runExport = async (exportTask, fallbackMessage) => {
+  const runExport = async (exportTask: ExportTask, fallbackMessage: string) => {
     if (!reportRef.current || isExporting) return
 
     setIsExporting(true)
@@ -22,14 +24,14 @@ export function useReportExport(reportRef) {
       await exportTask(reportRef.current)
     } catch (error) {
       console.error(error)
-      setExportError(error?.message || fallbackMessage)
+      setExportError(error instanceof Error ? error.message : fallbackMessage)
     } finally {
       setIsExporting(false)
     }
   }
 
   const downloadPdf = () =>
-    runExport(async (reportElement) => {
+    runExport(async (reportElement: HTMLDivElement) => {
       const [{ default: jsPDF }, canvas] = await Promise.all([
         import('jspdf'),
         captureReportCanvas(reportElement),
@@ -42,6 +44,10 @@ export function useReportExport(reportRef) {
       const pageCanvasHeight = Math.floor((canvas.width * pageHeight) / pageWidth)
       let renderedHeight = 0
       let pageIndex = 0
+
+      if (!pageContext) {
+        throw new Error('PDF 페이지 캔버스를 생성하지 못했습니다.')
+      }
 
       pageCanvas.width = canvas.width
 
@@ -78,8 +84,8 @@ export function useReportExport(reportRef) {
       pdf.save(`${REPORT_FILE_NAME}.pdf`)
     }, '파일 저장 중 문제가 발생했습니다. 이미지를 다시 업로드한 뒤 시도해주세요.')
 
-  const downloadImage = (format) =>
-    runExport(async (reportElement) => {
+  const downloadImage = (format: ExportImageFormat) =>
+    runExport(async (reportElement: HTMLDivElement) => {
       const canvas = await captureReportCanvas(reportElement)
       const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png'
       const extension = format === 'jpg' ? 'jpg' : 'png'

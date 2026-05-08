@@ -1,7 +1,16 @@
+import type { ExportImageFormat, PalmAnalysis } from '../types'
 import Card from './Card'
 import ElementBalance from './ElementBalance'
 import ReportActions from './ReportActions'
 import SectionHeader from './SectionHeader'
+
+interface TemperamentSectionProps {
+  analysis: PalmAnalysis
+  exportError: string
+  isExporting: boolean
+  onDownloadImage: (format: ExportImageFormat) => void
+  onDownloadPdf: () => void
+}
 
 function TemperamentSection({
   analysis,
@@ -9,7 +18,7 @@ function TemperamentSection({
   isExporting,
   onDownloadImage,
   onDownloadPdf,
-}) {
+}: TemperamentSectionProps) {
   return (
     <section className="mx-auto max-w-6xl px-5 py-12 md:px-8 lg:px-10">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">

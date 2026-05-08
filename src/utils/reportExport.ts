@@ -14,7 +14,12 @@ const exportPalette = {
   hanji: EXPORT_BACKGROUND,
 }
 
-function hexToRgba(hex, alpha) {
+type ExportColorType = 'text' | 'background' | 'border'
+type StyleDeclarationWithWebkit = CSSStyleDeclaration & {
+  webkitBackdropFilter?: string
+}
+
+function hexToRgba(hex: string, alpha: number) {
   const normalized = hex.replace('#', '')
   const value = parseInt(normalized, 16)
   const red = (value >> 16) & 255
@@ -24,11 +29,11 @@ function hexToRgba(hex, alpha) {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`
 }
 
-function hasUnsupportedColor(value) {
+function hasUnsupportedColor(value: string) {
   return typeof value === 'string' && UNSUPPORTED_COLOR_PATTERN.test(value)
 }
 
-function toExportColor(value, fallback = 'transparent') {
+function toExportColor(value: string, fallback = 'transparent') {
   if (!value || value === 'initial' || hasUnsupportedColor(value)) {
     return fallback
   }
@@ -36,15 +41,15 @@ function toExportColor(value, fallback = 'transparent') {
   return value
 }
 
-function getClassText(element) {
+function getClassText(element: Element) {
   return element.getAttribute('class') || ''
 }
 
-function classIncludes(element, token) {
+function classIncludes(element: Element, token: string) {
   return getClassText(element).split(/\s+/).includes(token)
 }
 
-function findColorFallback(element, type) {
+function findColorFallback(element: Element, type: ExportColorType) {
   const classText = getClassText(element)
   const isBackground = type === 'background'
   const isBorder = type === 'border'
@@ -97,8 +102,9 @@ function findColorFallback(element, type) {
   return null
 }
 
-function applyExportSafeStyles(sourceElement, cloneElement) {
+function applyExportSafeStyles(sourceElement: Element, cloneElement: HTMLElement | SVGElement) {
   const computed = window.getComputedStyle(sourceElement)
+  const computedWithWebkit = computed as StyleDeclarationWithWebkit
   const textFallback = findColorFallback(sourceElement, 'text') || exportPalette.ink
   const backgroundFallback = findColorFallback(sourceElement, 'background') || 'transparent'
   const borderFallback = findColorFallback(sourceElement, 'border') || 'transparent'
@@ -126,16 +132,16 @@ function applyExportSafeStyles(sourceElement, cloneElement) {
     cloneElement.style.stroke = toExportColor(computed.stroke, textFallback)
   }
 
-  if (computed.backdropFilter !== 'none' || computed.webkitBackdropFilter !== 'none') {
+  if (computed.backdropFilter !== 'none' || computedWithWebkit.webkitBackdropFilter !== 'none') {
     cloneElement.style.backdropFilter = 'none'
-    cloneElement.style.webkitBackdropFilter = 'none'
+    ;(cloneElement.style as StyleDeclarationWithWebkit).webkitBackdropFilter = 'none'
   }
 }
 
-function sanitizeClonedReport(sourceRoot, clonedDocument) {
+function sanitizeClonedReport(sourceRoot: HTMLElement, clonedDocument: Document) {
   const clonedRoot = clonedDocument.querySelector('[data-export-report="true"]')
 
-  if (!clonedRoot) return
+  if (!(clonedRoot instanceof HTMLElement)) return
 
   clonedRoot.style.backgroundColor = EXPORT_BACKGROUND
 
@@ -151,8 +157,8 @@ function sanitizeClonedReport(sourceRoot, clonedDocument) {
   })
 }
 
-export function canvasToBlob(canvas, type, quality) {
-  return new Promise((resolve, reject) => {
+export function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
         if (blob) {
@@ -168,7 +174,7 @@ export function canvasToBlob(canvas, type, quality) {
   })
 }
 
-export async function captureReportCanvas(reportElement) {
+export async function captureReportCanvas(reportElement: HTMLElement) {
   const { default: html2canvas } = await import('html2canvas')
 
   if (!reportElement) {
@@ -192,7 +198,7 @@ export async function captureReportCanvas(reportElement) {
   })
 }
 
-export function downloadBlob(blob, fileName) {
+export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
 

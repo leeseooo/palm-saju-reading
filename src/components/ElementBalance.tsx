@@ -1,4 +1,5 @@
 import { Circle, Flame, Gem, Leaf, Waves } from 'lucide-react'
+import type { ElementBalanceItem, ElementName } from '../types'
 
 const icons = {
   목: Leaf,
@@ -6,9 +7,13 @@ const icons = {
   토: Circle,
   금: Gem,
   수: Waves,
+} satisfies Record<ElementName, typeof Leaf>
+
+interface ElementBalanceProps {
+  elements: ElementBalanceItem[]
 }
 
-function ElementBalance({ elements }) {
+function ElementBalance({ elements }: ElementBalanceProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {elements.map((element) => {

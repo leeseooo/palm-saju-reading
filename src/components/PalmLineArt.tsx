@@ -1,4 +1,8 @@
-function PalmLineArt({ compact = false }) {
+interface PalmLineArtProps {
+  compact?: boolean
+}
+
+function PalmLineArt({ compact = false }: PalmLineArtProps) {
   return (
     <div className="relative mx-auto aspect-[4/5] w-full max-w-[420px] rounded-2xl border border-ink/10 bg-paper/70 p-5">
       <svg

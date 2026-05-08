@@ -7,7 +7,7 @@ import { usePalmAnalysis } from './hooks/usePalmAnalysis'
 import { useReportExport } from './hooks/useReportExport'
 
 function App() {
-  const reportRef = useRef(null)
+  const reportRef = useRef<HTMLDivElement | null>(null)
   const {
     analysis,
     analysisProgress,

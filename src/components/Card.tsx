@@ -1,6 +1,7 @@
 import clsx from 'clsx'
+import type { CardProps } from '../types'
 
-function Card({ children, className }) {
+function Card({ children, className }: CardProps) {
   return (
     <article
       className={clsx(

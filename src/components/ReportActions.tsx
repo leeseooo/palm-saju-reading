@@ -1,6 +1,13 @@
 import { Download } from 'lucide-react'
+import type { ExportImageFormat } from '../types'
 
-function ReportActions({ isExporting, onDownloadImage, onDownloadPdf }) {
+interface ReportActionsProps {
+  isExporting: boolean
+  onDownloadImage: (format: ExportImageFormat) => void
+  onDownloadPdf: () => void
+}
+
+function ReportActions({ isExporting, onDownloadImage, onDownloadPdf }: ReportActionsProps) {
   return (
     <div
       className="flex flex-wrap gap-2"

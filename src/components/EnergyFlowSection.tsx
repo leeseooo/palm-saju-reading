@@ -1,8 +1,13 @@
 import { Compass } from 'lucide-react'
+import type { EnergyPhase } from '../types'
 import Card from './Card'
 import SectionHeader from './SectionHeader'
 
-function EnergyFlowSection({ energyPhases }) {
+interface EnergyFlowSectionProps {
+  energyPhases: EnergyPhase[]
+}
+
+function EnergyFlowSection({ energyPhases }: EnergyFlowSectionProps) {
   return (
     <section className="mx-auto max-w-6xl px-5 py-12 md:px-8 lg:px-10">
       <SectionHeader

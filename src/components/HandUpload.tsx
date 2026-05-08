@@ -1,9 +1,11 @@
-import { Upload } from 'lucide-react'
+import { Download, RotateCcw, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import type { OverlayVariant, PalmLineCalibration } from '../types'
+import type { OverlayVariant, PalmLineCalibration, PalmLineKey } from '../types'
 import ImagePalmOverlay from './ImagePalmOverlay'
 import PalmLineArt from './PalmLineArt'
+import PalmLineLabeler from './PalmLineLabeler'
+import type { PalmLinePrediction } from '../types'
 
 const defaultCalibration: PalmLineCalibration = {
   scaleX: 1,
@@ -11,6 +13,13 @@ const defaultCalibration: PalmLineCalibration = {
   shiftX: 0,
   shiftY: 0,
   edgeWeight: 0,
+}
+
+const lineOrder: PalmLineKey[] = ['heart', 'head', 'life', 'fate']
+
+function buildAnnotationFileName(fileName?: string) {
+  const baseName = fileName?.replace(/\.[^.]+$/, '') || 'palm-image'
+  return `${baseName}.palm-lines.json`
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -113,6 +122,10 @@ function HandUpload({
 }: HandUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [overlayCalibration, setOverlayCalibration] = useState(defaultCalibration)
+  const [linePrediction, setLinePrediction] = useState<PalmLinePrediction | null>(null)
+  const [isLabeling, setIsLabeling] = useState(false)
+  const [activeLine, setActiveLine] = useState<PalmLineKey>('heart')
+  const [selectedFileName, setSelectedFileName] = useState<string>()
   const objectUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -134,20 +147,63 @@ function HandUpload({
     if (!file) {
       setPreviewUrl(null)
       setOverlayCalibration(defaultCalibration)
+      setLinePrediction(null)
+      setIsLabeling(false)
+      setActiveLine('heart')
+      setSelectedFileName(undefined)
       return
     }
 
     const objectUrl = URL.createObjectURL(file)
     objectUrlRef.current = objectUrl
     setPreviewUrl(objectUrl)
+    setLinePrediction(null)
+    setIsLabeling(false)
+    setActiveLine('heart')
+    setSelectedFileName(file.name)
     onImageSelected(file)
     setOverlayCalibration(await estimatePalmLineCalibration(file))
+  }
+
+  const completedLineCount = lineOrder.filter(
+    (line) => linePrediction?.lines[line]?.length === 4,
+  ).length
+
+  const resetActiveLine = () => {
+    setLinePrediction((current) => ({
+      source: 'manual-label',
+      lines: {
+        ...(current?.lines ?? {}),
+        [activeLine]: [],
+      },
+    }))
+  }
+
+  const downloadAnnotation = () => {
+    const annotation = {
+      version: 1,
+      image: selectedFileName ?? null,
+      source: 'manual-label',
+      coordinateSpace: 'displayed-image-percent',
+      lines: linePrediction?.lines ?? {},
+    }
+    const blob = new Blob([JSON.stringify(annotation, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = buildAnnotationFileName(selectedFileName)
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 lg:px-10">
       <div className="order-2 md:order-1">
-        <div className="relative overflow-hidden rounded-2xl border border-ink/10 bg-ivory p-4">
+        <div
+          className="relative overflow-hidden rounded-2xl border border-ink/10 bg-ivory p-4"
+        >
           {previewUrl ? (
             <>
               <img
@@ -159,6 +215,15 @@ function HandUpload({
                 <ImagePalmOverlay
                   variant={overlayVariant}
                   calibration={overlayCalibration}
+                  prediction={linePrediction}
+                />
+              ) : null}
+              {isLabeling ? (
+                <PalmLineLabeler
+                  activeLine={activeLine}
+                  value={linePrediction}
+                  onChange={setLinePrediction}
+                  onActiveLineChange={setActiveLine}
                 />
               ) : null}
               {isAnalyzing ? (
@@ -195,6 +260,49 @@ function HandUpload({
             onChange={handleImageChange}
           />
         </label>
+        {previewUrl ? (
+          <button
+            type="button"
+            className="ml-3 mt-7 inline-flex w-fit items-center gap-3 rounded-full border border-ink/20 bg-paper px-5 py-3 text-sm font-semibold text-ink transition hover:border-gold"
+            onClick={() => setIsLabeling((current) => !current)}
+          >
+            {isLabeling ? '라벨링 종료' : '손금 라벨링'}
+          </button>
+        ) : null}
+        {previewUrl && isLabeling ? (
+          <div className="mt-5 max-w-md rounded-xl border border-ink/10 bg-paper/80 p-3">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-ivory px-3 py-2 text-xs font-semibold text-ink shadow-sm transition hover:border-gold"
+                onClick={resetActiveLine}
+              >
+                <RotateCcw size={14} />
+                현재 선 초기화
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-ivory px-3 py-2 text-xs font-semibold text-ink shadow-sm transition hover:border-gold"
+                onClick={() => setLinePrediction(null)}
+              >
+                <RotateCcw size={14} />
+                전체 초기화
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 rounded-full border border-gold bg-black px-3 py-2 text-xs font-semibold text-ivory shadow-sm transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-45"
+                disabled={completedLineCount === 0}
+                onClick={downloadAnnotation}
+              >
+                <Download size={14} />
+                JSON 내보내기
+              </button>
+            </div>
+            <p className="mt-3 text-sm leading-7 text-ink-soft">
+              감정선, 지능선, 생명선, 운명선을 차례로 선택하고 각 선의 흐름을 따라 4점을 찍으면 무료 학습 데이터로 쓸 수 있는 좌표가 만들어집니다.
+            </p>
+          </div>
+        ) : null}
         {isAnalyzing ? (
           <div className="mt-6 max-w-md" role="status" aria-live="polite">
             <div className="mb-3 flex items-center justify-between text-xs font-semibold text-gold-dark">

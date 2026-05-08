@@ -13,7 +13,7 @@ function FinalReadingSection({ finalReading, finalSections }: FinalReadingSectio
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">
           Final Reading
         </p>
-        <h2 className="mt-4 font-serif text-3xl text-gold-dark">도파민 도사 종합 리딩</h2>
+        <h2 className="mt-4 font-serif text-3xl text-gold-dark">사주 종합 리딩</h2>
         <p className="mt-5 max-w-4xl font-serif text-xl leading-9 text-gold-dark/88">
           {finalReading}
         </p>

@@ -25,7 +25,7 @@ function TemperamentSection({
         <SectionHeader
           eyebrow="Core Temperament"
           title="핵심 기질 요약"
-          description="도파민 도사가 손금과 사주 기운을 엮어 돈, 연애, 일의 흐름으로 번역했습니다."
+          description="사주 도사가 손금과 사주 기운을 엮어 돈, 연애, 일의 흐름으로 번역했습니다."
         />
         <ReportActions
           isExporting={isExporting}

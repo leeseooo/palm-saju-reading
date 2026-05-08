@@ -1,62 +1,75 @@
-import type { OverlayVariant, PalmLineCalibration } from '../types'
+import type {
+  OverlayVariant,
+  PalmLineCalibration,
+  PalmLineKey,
+  PalmLinePrediction,
+  PalmPoint,
+} from '../types'
 
-type PalmLineKey = 'heart' | 'head' | 'life' | 'fate'
-type PalmLineSet = Record<PalmLineKey, number[]>
+type PalmLineSet = Record<PalmLineKey, PalmPoint[]>
 
 const lineSets: Record<OverlayVariant, PalmLineSet> = {
   longLife: {
-    heart: [25, 43, 39, 35, 56, 35, 76, 39],
-    head: [24, 54, 41, 50, 58, 53, 77, 62],
-    life: [40, 76, 25, 63, 23, 43, 38, 30],
-    fate: [55, 79, 54, 63, 55, 48, 58, 34],
+    heart: [{ x: 25, y: 43 }, { x: 39, y: 35 }, { x: 56, y: 35 }, { x: 76, y: 39 }],
+    head: [{ x: 24, y: 54 }, { x: 41, y: 50 }, { x: 58, y: 53 }, { x: 77, y: 62 }],
+    life: [{ x: 40, y: 76 }, { x: 25, y: 63 }, { x: 23, y: 43 }, { x: 38, y: 30 }],
+    fate: [{ x: 55, y: 79 }, { x: 54, y: 63 }, { x: 55, y: 48 }, { x: 58, y: 34 }],
   },
   lateBloom: {
-    heart: [23, 42, 38, 39, 54, 37, 78, 42],
-    head: [26, 56, 45, 49, 62, 51, 79, 58],
-    life: [41, 78, 29, 65, 26, 48, 37, 31],
-    fate: [58, 82, 56, 67, 58, 53, 63, 38],
+    heart: [{ x: 23, y: 42 }, { x: 38, y: 39 }, { x: 54, y: 37 }, { x: 78, y: 42 }],
+    head: [{ x: 26, y: 56 }, { x: 45, y: 49 }, { x: 62, y: 51 }, { x: 79, y: 58 }],
+    life: [{ x: 41, y: 78 }, { x: 29, y: 65 }, { x: 26, y: 48 }, { x: 37, y: 31 }],
+    fate: [{ x: 58, y: 82 }, { x: 56, y: 67 }, { x: 58, y: 53 }, { x: 63, y: 38 }],
   },
   reversal: {
-    heart: [22, 44, 36, 34, 57, 36, 80, 45],
-    head: [25, 58, 43, 55, 62, 56, 78, 67],
-    life: [39, 80, 23, 64, 22, 43, 41, 29],
-    fate: [54, 82, 53, 62, 57, 48, 55, 32],
+    heart: [{ x: 22, y: 44 }, { x: 36, y: 34 }, { x: 57, y: 36 }, { x: 80, y: 45 }],
+    head: [{ x: 25, y: 58 }, { x: 43, y: 55 }, { x: 62, y: 56 }, { x: 78, y: 67 }],
+    life: [{ x: 39, y: 80 }, { x: 23, y: 64 }, { x: 22, y: 43 }, { x: 41, y: 29 }],
+    fate: [{ x: 54, y: 82 }, { x: 53, y: 62 }, { x: 57, y: 48 }, { x: 55, y: 32 }],
   },
 }
 
 const labelPositions = {
-  heart: { left: 74, top: 34, label: '감정선', tone: 'gold' },
-  head: { left: 72, top: 56, label: '지능선', tone: 'paper' },
-  life: { left: 12, top: 70, label: '생명선', tone: 'paper' },
-  fate: { left: 55, top: 76, label: '운명선', tone: 'gold' },
+  heart: { label: '감정선', tone: 'gold' },
+  head: { label: '지능선', tone: 'paper' },
+  life: { label: '생명선', tone: 'paper' },
+  fate: { label: '운명선', tone: 'gold' },
 }
+
+const lineOrder: PalmLineKey[] = ['heart', 'head', 'life', 'fate']
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-function toPath(points: number[], calibration: PalmLineCalibration) {
+function adjustPoint(point: PalmPoint, calibration: PalmLineCalibration) {
   const curveBoost = 1 + calibration.edgeWeight * 0.12
-  const adjusted = points.map((point, index) => {
-    const isX = index % 2 === 0
-    const center = isX ? 50 : 55
-    const scale = isX ? calibration.scaleX : calibration.scaleY
-    const shift = isX ? calibration.shiftX : calibration.shiftY
-    const curve = isX ? 1 : curveBoost
+  return {
+    x: clamp(50 + (point.x - 50) * calibration.scaleX + calibration.shiftX, 3, 97),
+    y: clamp(55 + (point.y - 55) * calibration.scaleY * curveBoost + calibration.shiftY, 3, 97),
+  }
+}
 
-    return clamp(center + (point - center) * scale * curve + shift, 3, 97).toFixed(1)
-  })
+function toPath(points: PalmPoint[], calibration: PalmLineCalibration) {
+  const adjusted = points.map((point) => adjustPoint(point, calibration))
 
-  return `M${adjusted[0]} ${adjusted[1]} C${adjusted[2]} ${adjusted[3]} ${adjusted[4]} ${adjusted[5]} ${adjusted[6]} ${adjusted[7]}`
+  return `M${adjusted[0].x.toFixed(1)} ${adjusted[0].y.toFixed(1)} C${adjusted[1].x.toFixed(1)} ${adjusted[1].y.toFixed(1)} ${adjusted[2].x.toFixed(1)} ${adjusted[2].y.toFixed(1)} ${adjusted[3].x.toFixed(1)} ${adjusted[3].y.toFixed(1)}`
 }
 
 interface ImagePalmOverlayProps {
   variant?: OverlayVariant
   calibration?: Partial<PalmLineCalibration>
+  prediction?: PalmLinePrediction | null
 }
 
-function ImagePalmOverlay({ variant = 'longLife', calibration }: ImagePalmOverlayProps) {
-  const lines = lineSets[variant] ?? lineSets.longLife
+function ImagePalmOverlay({ variant = 'longLife', calibration, prediction }: ImagePalmOverlayProps) {
+  const fallbackLines = lineSets[variant] ?? lineSets.longLife
+  const lines = {
+    heart: prediction?.lines.heart?.length === 4 ? prediction.lines.heart : fallbackLines.heart,
+    head: prediction?.lines.head?.length === 4 ? prediction.lines.head : fallbackLines.head,
+    life: prediction?.lines.life?.length === 4 ? prediction.lines.life : fallbackLines.life,
+    fate: prediction?.lines.fate?.length === 4 ? prediction.lines.fate : fallbackLines.fate,
+  }
   const mappedCalibration = {
     scaleX: calibration?.scaleX ?? 1,
     scaleY: calibration?.scaleY ?? 1,
@@ -79,19 +92,23 @@ function ImagePalmOverlay({ variant = 'longLife', calibration }: ImagePalmOverla
         <path d={toPath(lines.life, mappedCalibration)} fill="none" stroke="#f6efe1" strokeWidth="1.1" strokeLinecap="round" />
         <path d={toPath(lines.fate, mappedCalibration)} fill="none" stroke="#f8d77b" strokeWidth="1.25" strokeLinecap="round" />
       </svg>
-      {Object.entries(labelPositions).map(([key, item]) => (
-        <div
-          key={key}
-          className="absolute rounded-full border bg-black/72 px-2 py-1 text-[11px] font-semibold text-ivory"
-          style={{
-            left: `${clamp(item.left + mappedCalibration.shiftX, 4, 84)}%`,
-            top: `${clamp(item.top + mappedCalibration.shiftY, 4, 88)}%`,
-            borderColor: item.tone === 'gold' ? 'rgba(176, 138, 60, 0.7)' : 'rgba(246, 240, 227, 0.7)',
-          }}
-        >
-          {item.label}
-        </div>
-      ))}
+      {lineOrder.map((key) => {
+        const item = labelPositions[key]
+
+        return (
+          <div
+            key={key}
+            className="absolute rounded-full border bg-black/72 px-2 py-1 text-[11px] font-semibold text-ivory"
+            style={{
+              left: `${clamp(lines[key][3].x + 1, 4, 84)}%`,
+              top: `${clamp(lines[key][3].y - 5, 4, 88)}%`,
+              borderColor: item.tone === 'gold' ? 'rgba(176, 138, 60, 0.7)' : 'rgba(246, 240, 227, 0.7)',
+            }}
+          >
+            {item.label}
+          </div>
+        )
+      })}
     </div>
   )
 }

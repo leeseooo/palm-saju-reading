@@ -60,7 +60,7 @@
 - 결과 카드 이미지(1080x1350)를 `html2canvas`로 만들어서 Web Share API로 공유하거나, 지원하지 않는 환경에서는 다운로드와 링크 복사로 대신한다.
 - 카카오 공유 버튼은 `VITE_KAKAO_JS_KEY`가 설정됐을 때만 보인다.
 - 공유 링크에는 사주 입력값(생년월일시, 성별, 입력했다면 호칭까지)만 쿼리 파라미터로 담는다. 사진은 애초에 서버로 간 적이 없으니 링크에도 들어가지 않는다. 받는 사람은 같은 정보로 사주 부분을 그대로 재현하고, 자기 손 사진을 새로 올리면 된다. 호칭 없이 만들어진 예전 링크도 그대로 연다.
-- 결과별 OG 이미지는 `api/og`에 Vercel Edge Function(`@vercel/og`)으로 구현해뒀다. 타입 체크와 사주 계산 로직은 테스트로 확인했지만, 실제 배포에서 엣지 런타임 라우팅과 이미지 렌더링은 아직 확인 전이다.
+- 결과별 OG 이미지는 Vercel Edge Function(`@vercel/og`)으로 만들었다가 배포가 깨져서 걷어냈다. 지금은 카카오 공유 썸네일로 정적 이미지(`public/og.png`) 경로를 쓴다.
 - GA4는 `VITE_GA_ID`가 있을 때만 로드되고, upload, hand_detected, hand_not_found, hand_skip, photo_skip, lines_traced, lines_skipped, saju_submitted, result_view, share_click, export_click 이벤트를 보낸다.
 - AdSense 슬롯(`AdSlot` 컴포넌트)은 `VITE_ADSENSE_CLIENT`와 `VITE_ADSENSE_SLOT`이 둘 다 있을 때만 렌더링된다.
 

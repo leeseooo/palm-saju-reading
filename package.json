@@ -14,7 +14,6 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",
     "@tailwindcss/vite": "^4.2.4",
-    "@vercel/og": "^1.0.3",
     "clsx": "^2.1.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",

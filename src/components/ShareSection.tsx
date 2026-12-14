@@ -66,7 +66,8 @@ function ShareSection({ analysis, saju, sajuInput, onReset }: ShareSectionProps)
   const handleKakaoShare = async () => {
     trackEvent('share_click', { method: 'kakao' })
     try {
-      const ogImageUrl = `${window.location.origin}/api/og?${new URL(shareUrl).searchParams.toString()}`
+      // 결과별 OG 이미지 함수는 배포 실패 원인이라 걷어냈다. 정적 이미지(public/og.png)를 넣으면 이 경로를 쓴다.
+      const ogImageUrl = `${window.location.origin}/og.png`
       await shareViaKakao({
         title: '손금 사주 리딩',
         description: analysis.finalSections[0]?.body ?? analysis.finalReading,

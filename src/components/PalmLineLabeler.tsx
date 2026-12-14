@@ -5,7 +5,7 @@ const lineOrder: PalmLineKey[] = ['heart', 'head', 'life', 'fate']
 
 const lineMeta: Record<PalmLineKey, { label: string; color: string }> = {
   heart: { label: '감정선', color: 'rgba(248, 215, 123, 0.48)' },
-  head: { label: '지능선', color: 'rgba(246, 239, 225, 0.48)' },
+  head: { label: '두뇌선', color: 'rgba(246, 239, 225, 0.48)' },
   life: { label: '생명선', color: 'rgba(217, 234, 211, 0.46)' },
   fate: { label: '운명선', color: 'rgba(248, 180, 162, 0.46)' },
 }
@@ -78,15 +78,21 @@ function PalmLineLabeler({
         >
           {lineOrder.map((line) => {
             const points = lines[line] ?? []
+            const isComplete = points.length === 4
+
             return (
               <g key={line}>
                 <path
+                  key={`${line}-${points.length}`}
                   d={toPath(points)}
+                  pathLength={isComplete ? 1 : undefined}
                   fill="none"
                   stroke={lineMeta[line].color}
                   strokeWidth={line === activeLine ? 1 : 0.75}
                   strokeLinecap="round"
-                  strokeDasharray={points.length === 4 ? undefined : '2 2'}
+                  strokeDasharray={isComplete ? 1 : '2 2'}
+                  strokeDashoffset={isComplete ? 1 : undefined}
+                  className={isComplete ? 'brush-draw' : undefined}
                 />
                 {points.map((point, index) => (
                   <circle
@@ -97,6 +103,8 @@ function PalmLineLabeler({
                     fill={lineMeta[line].color}
                     stroke="#0b0907"
                     strokeWidth="0.35"
+                    className="point-snap-in"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                   />
                 ))}
               </g>
@@ -110,7 +118,7 @@ function PalmLineLabeler({
           <button
             key={line}
             type="button"
-            className={`rounded-full border px-3 py-1 text-xs font-semibold shadow-sm transition ${
+            className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold shadow-sm transition active:scale-[0.97] ${
               activeLine === line
                 ? 'border-gold bg-black text-ivory'
                 : 'border-ivory/65 bg-black/58 text-ivory hover:bg-black/78'

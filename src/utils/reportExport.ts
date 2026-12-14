@@ -12,6 +12,7 @@ const exportPalette = {
   gold: '#b08a3c',
   goldDark: '#80611f',
   hanji: EXPORT_BACKGROUND,
+  seal: '#ab2b1f',
 }
 
 type ExportColorType = 'text' | 'background' | 'border'
@@ -65,6 +66,8 @@ function findColorFallback(element: Element, type: ExportColorType) {
     if (classIncludes(element, 'text-ink')) return exportPalette.ink
     if (classIncludes(element, 'text-brown')) return exportPalette.brown
     if (classIncludes(element, 'text-ivory')) return exportPalette.ivory
+    if (classIncludes(element, 'text-seal')) return exportPalette.seal
+    if (classIncludes(element, 'text-paper')) return exportPalette.paper
   }
 
   if (isBackground) {
@@ -83,17 +86,23 @@ function findColorFallback(element: Element, type: ExportColorType) {
     if (classIncludes(element, 'bg-gold')) return exportPalette.gold
     if (classIncludes(element, 'bg-hanji')) return exportPalette.hanji
     if (classIncludes(element, 'bg-ivory')) return exportPalette.ivory
+    if (classIncludes(element, 'bg-seal')) return exportPalette.seal
   }
 
   if (isBorder) {
     if (classIncludes(element, 'border-gold-dark/20')) return hexToRgba(exportPalette.goldDark, 0.2)
     if (classIncludes(element, 'border-gold-dark/35')) return hexToRgba(exportPalette.goldDark, 0.35)
+    if (classIncludes(element, 'border-gold/20')) return hexToRgba(exportPalette.gold, 0.2)
     if (classIncludes(element, 'border-gold/25')) return hexToRgba(exportPalette.gold, 0.25)
     if (classIncludes(element, 'border-gold/30')) return hexToRgba(exportPalette.gold, 0.3)
     if (classIncludes(element, 'border-gold/35')) return hexToRgba(exportPalette.gold, 0.35)
     if (classIncludes(element, 'border-gold/40')) return hexToRgba(exportPalette.gold, 0.4)
     if (classIncludes(element, 'border-gold/50')) return hexToRgba(exportPalette.gold, 0.5)
     if (classIncludes(element, 'border-ink/10')) return hexToRgba(exportPalette.ink, 0.1)
+    if (classIncludes(element, 'border-ink/15')) return hexToRgba(exportPalette.ink, 0.15)
+    if (classIncludes(element, 'border-ink/25')) return hexToRgba(exportPalette.ink, 0.25)
+    if (classIncludes(element, 'border-paper/70')) return hexToRgba(exportPalette.paper, 0.7)
+    if (classIncludes(element, 'border-seal')) return exportPalette.seal
     if (classIncludes(element, 'border-t-gold') && classText.includes('border-t-gold')) {
       return exportPalette.gold
     }
@@ -138,12 +147,32 @@ function applyExportSafeStyles(sourceElement: Element, cloneElement: HTMLElement
   }
 }
 
+// Scroll-reveal / stamp-in animations default to a hidden or mid-animation
+// state until they actually run in the browser. The export can be triggered
+// before a section has ever scrolled into view, so force every animated
+// element to its fully-settled end state in the clone, regardless of where
+// the real DOM's animation currently is.
+const SCROLL_REVEAL_CLASSES = ['reveal-on-view', 'step-enter', 'seal-stamp-in']
+
+function neutralizeScrollRevealAnimations(clonedRoot: HTMLElement) {
+  SCROLL_REVEAL_CLASSES.forEach((className) => {
+    clonedRoot.querySelectorAll(`.${className}`).forEach((node) => {
+      if (!(node instanceof HTMLElement)) return
+      node.style.animation = 'none'
+      node.style.opacity = '1'
+      node.style.transform = 'none'
+      node.style.filter = 'none'
+    })
+  })
+}
+
 function sanitizeClonedReport(sourceRoot: HTMLElement, clonedDocument: Document) {
   const clonedRoot = clonedDocument.querySelector('[data-export-report="true"]')
 
   if (!(clonedRoot instanceof HTMLElement)) return
 
   clonedRoot.style.backgroundColor = EXPORT_BACKGROUND
+  neutralizeScrollRevealAnimations(clonedRoot)
 
   const sourceElements = [sourceRoot, ...sourceRoot.querySelectorAll('*')]
   const clonedElements = [clonedRoot, ...clonedRoot.querySelectorAll('*')]

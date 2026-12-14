@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest'
+import { generateResult } from './generateResult'
+import type { GanZhiDisplay, HandFeatures, PalmLineFeatureSet, ReadingInputs, SajuResult } from '../../types'
+
+function ganZhi(hanja: string, korean: string, stemElement: SajuResult['dayMasterElement'], branchElement: SajuResult['dayMasterElement']): GanZhiDisplay {
+  return { hanja, korean, stemElement, branchElement }
+}
+
+function makeSaju(overrides: Partial<SajuResult> = {}): SajuResult {
+  const base: SajuResult = {
+    input: {
+      year: 1996,
+      month: 3,
+      day: 14,
+      isLeapMonth: false,
+      calendarType: 'solar',
+      hour: 10,
+      minute: 0,
+      gender: 'female',
+      applySolarTimeCorrection: false,
+    },
+    pillars: {
+      year: ganZhi('丙子', '병자', '화', '수'),
+      month: ganZhi('辛卯', '신묘', '금', '목'),
+      day: ganZhi('甲午', '갑오', '목', '화'),
+      time: ganZhi('己巳', '기사', '토', '화'),
+    },
+    dayMasterElement: '목',
+    dayMasterStemKorean: '갑',
+    dayMasterStemHanja: '甲',
+    elementCounts: [
+      { name: '목', count: 2 },
+      { name: '화', count: 3 },
+      { name: '토', count: 1 },
+      { name: '금', count: 1 },
+      { name: '수', count: 1 },
+    ],
+    dominantElements: ['화'],
+    deficientElements: [],
+    strength: 'balanced',
+  }
+  return { ...base, ...overrides }
+}
+
+function makeHand(overrides: Partial<HandFeatures> = {}): HandFeatures {
+  return {
+    handedness: 'right',
+    palmRatio: 0.85,
+    handType: 'earth',
+    indexRingRatio: 1,
+    fingerDominance: 'balanced',
+    thumbSpreadDeg: 33,
+    thumbOpenness: 'balanced',
+    ...overrides,
+  }
+}
+
+function makeLines(overrides: Partial<PalmLineFeatureSet> = {}): PalmLineFeatureSet {
+  const feature = { length: 35, curvature: 0.015, lengthCategory: 'medium' as const, curvatureCategory: 'curved' as const }
+  return {
+    heart: feature,
+    head: feature,
+    life: feature,
+    fate: feature,
+    headLifeJoined: false,
+    fatePresent: true,
+    linesTracedCount: 4,
+    ...overrides,
+  }
+}
+
+function makeInputs(overrides: Partial<ReadingInputs> = {}): ReadingInputs {
+  return {
+    saju: makeSaju(),
+    hand: makeHand(),
+    lines: makeLines(),
+    ...overrides,
+  }
+}
+
+describe('generateResult determinism', () => {
+  it('returns byte-for-byte identical output for identical inputs', () => {
+    const inputs = makeInputs()
+    expect(generateResult(inputs)).toEqual(generateResult(makeInputs()))
+  })
+
+  it('is stable across repeated calls with the same object', () => {
+    const inputs = makeInputs()
+    const first = generateResult(inputs)
+    const second = generateResult(inputs)
+    expect(first).toEqual(second)
+  })
+})
+
+describe('generateResult structure', () => {
+  it('produces the expected section shapes', () => {
+    const result = generateResult(makeInputs())
+    expect(result.temperamentSummary).toHaveLength(4)
+    expect(result.energyPhases).toHaveLength(3)
+    expect(result.elements).toHaveLength(5)
+    expect(result.palmReadings).toHaveLength(4)
+    expect(result.finalSections.map((s) => s.title)).toEqual([
+      '한 줄 요약',
+      '재물운',
+      '연애운',
+      '직장운',
+      '주의사항',
+      '운명적 루프',
+    ])
+  })
+
+  it('omits palm readings for lines that were not traced', () => {
+    const result = generateResult(
+      makeInputs({ lines: makeLines({ fate: null, fatePresent: false, linesTracedCount: 3 }) }),
+    )
+    expect(result.palmReadings).toHaveLength(3)
+    expect(result.palmReadings.find((reading) => reading.line === '운명선')).toBeUndefined()
+  })
+
+  it('marks deficient elements and the day master in the element balance list', () => {
+    const result = generateResult(
+      makeInputs({ saju: makeSaju({ deficientElements: ['수'], dayMasterElement: '목' }) }),
+    )
+    const water = result.elements.find((item) => item.name === '수')
+    const wood = result.elements.find((item) => item.name === '목')
+    expect(water?.strength).toBe('부족')
+    expect(wood?.strength).toBe('일간')
+  })
+})
+
+describe('generateResult meaningfully varies with its inputs', () => {
+  it('produces a different final reading for a different day master element', () => {
+    const resultA = generateResult(makeInputs({ saju: makeSaju({ dayMasterElement: '목' }) }))
+    const resultB = generateResult(makeInputs({ saju: makeSaju({ dayMasterElement: '수' }) }))
+    expect(resultA.finalReading).not.toBe(resultB.finalReading)
+  })
+
+  it('produces a different final reading for a different hand type', () => {
+    const resultA = generateResult(makeInputs({ hand: makeHand({ handType: 'earth' }) }))
+    const resultB = generateResult(makeInputs({ hand: makeHand({ handType: 'water' }) }))
+    expect(resultA.finalReading).not.toBe(resultB.finalReading)
+  })
+
+  it('produces a different reading for a different saju strength', () => {
+    const resultA = generateResult(makeInputs({ saju: makeSaju({ strength: 'strong' }) }))
+    const resultB = generateResult(makeInputs({ saju: makeSaju({ strength: 'weak' }) }))
+    expect(resultA.temperamentSummary).not.toEqual(resultB.temperamentSummary)
+    expect(resultA.energyPhases).not.toEqual(resultB.energyPhases)
+  })
+
+  it('produces a different heart-line reading for a different curvature category', () => {
+    const straight = makeLines({ heart: { length: 35, curvature: 0, lengthCategory: 'medium', curvatureCategory: 'straight' } })
+    const wavy = makeLines({ heart: { length: 35, curvature: 0.05, lengthCategory: 'medium', curvatureCategory: 'wavy' } })
+
+    const resultA = generateResult(makeInputs({ lines: straight }))
+    const resultB = generateResult(makeInputs({ lines: wavy }))
+
+    const heartA = resultA.palmReadings.find((reading) => reading.line === '감정선')
+    const heartB = resultB.palmReadings.find((reading) => reading.line === '감정선')
+    expect(heartA?.saju).not.toBe(heartB?.saju)
+  })
+
+  it('reaches a large number of distinct finalReading outputs across the main axes', () => {
+    const dayMasters: SajuResult['dayMasterElement'][] = ['목', '화', '토', '금', '수']
+    const strengths: SajuResult['strength'][] = ['strong', 'weak', 'balanced']
+    const handTypes: HandFeatures['handType'][] = ['earth', 'air', 'fire', 'water']
+
+    const seen = new Set<string>()
+    dayMasters.forEach((dayMasterElement) => {
+      strengths.forEach((strength) => {
+        handTypes.forEach((handType) => {
+          const result = generateResult(
+            makeInputs({ saju: makeSaju({ dayMasterElement, strength }), hand: makeHand({ handType }) }),
+          )
+          seen.add(result.finalReading)
+        })
+      })
+    })
+
+    // 5 * 3 * 4 = 60 combinations; require most of them to be textually distinct.
+    expect(seen.size).toBeGreaterThanOrEqual(40)
+  })
+})

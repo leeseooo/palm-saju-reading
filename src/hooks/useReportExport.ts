@@ -5,6 +5,7 @@ import {
   captureReportCanvas,
   downloadBlob,
 } from '../utils/reportExport'
+import { trackEvent } from '../lib/analytics'
 import type { ExportImageFormat, ReportRef } from '../types'
 
 const REPORT_FILE_NAME = 'palm-saju-reading-report'
@@ -30,8 +31,9 @@ export function useReportExport(reportRef: ReportRef) {
     }
   }
 
-  const downloadPdf = () =>
-    runExport(async (reportElement: HTMLDivElement) => {
+  const downloadPdf = () => {
+    trackEvent('export_click', { format: 'pdf' })
+    return runExport(async (reportElement: HTMLDivElement) => {
       const [{ default: jsPDF }, canvas] = await Promise.all([
         import('jspdf'),
         captureReportCanvas(reportElement),
@@ -83,9 +85,11 @@ export function useReportExport(reportRef: ReportRef) {
 
       pdf.save(`${REPORT_FILE_NAME}.pdf`)
     }, '파일 저장 중 문제가 발생했습니다. 이미지를 다시 업로드한 뒤 시도해주세요.')
+  }
 
-  const downloadImage = (format: ExportImageFormat) =>
-    runExport(async (reportElement: HTMLDivElement) => {
+  const downloadImage = (format: ExportImageFormat) => {
+    trackEvent('export_click', { format })
+    return runExport(async (reportElement: HTMLDivElement) => {
       const canvas = await captureReportCanvas(reportElement)
       const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png'
       const extension = format === 'jpg' ? 'jpg' : 'png'
@@ -93,6 +97,7 @@ export function useReportExport(reportRef: ReportRef) {
 
       downloadBlob(blob, `${REPORT_FILE_NAME}.${extension}`)
     }, '이미지 저장 중 문제가 발생했습니다. 이미지를 다시 업로드한 뒤 시도해주세요.')
+  }
 
   return {
     downloadImage,

@@ -1,11 +1,13 @@
-import type { ExportImageFormat, InterpretationRef, PalmAnalysis, ReportRef } from '../types'
+import type { ExportImageFormat, InterpretationRef, PalmAnalysis, ReportRef, SajuResult } from '../types'
 import EnergyFlowSection from './EnergyFlowSection'
 import FinalReadingSection from './FinalReadingSection'
 import PalmInterpretationSection from './PalmInterpretationSection'
+import SajuPillarsSection from './SajuPillarsSection'
 import TemperamentSection from './TemperamentSection'
 
 interface ReadingReportProps {
   analysis: PalmAnalysis
+  saju: SajuResult
   exportError: string
   interpretationRef: InterpretationRef
   isExporting: boolean
@@ -16,6 +18,7 @@ interface ReadingReportProps {
 
 function ReadingReport({
   analysis,
+  saju,
   exportError,
   interpretationRef,
   isExporting,
@@ -32,6 +35,7 @@ function ReadingReport({
         onDownloadImage={onDownloadImage}
         onDownloadPdf={onDownloadPdf}
       />
+      <SajuPillarsSection saju={saju} />
       <PalmInterpretationSection
         analysis={analysis}
         interpretationRef={interpretationRef}

@@ -1,37 +1,32 @@
-import { Circle, Flame, Gem, Leaf, Waves } from 'lucide-react'
-import type { ElementBalanceItem, ElementName } from '../types'
-
-const icons = {
-  목: Leaf,
-  화: Flame,
-  토: Circle,
-  금: Gem,
-  수: Waves,
-} satisfies Record<ElementName, typeof Leaf>
+import type { ElementBalanceItem } from '../types'
+import CountUpNumber from './CountUpNumber'
+import { useInView } from '../hooks/useInView'
 
 interface ElementBalanceProps {
   elements: ElementBalanceItem[]
 }
 
 function ElementBalance({ elements }: ElementBalanceProps) {
+  const { ref, isVisible } = useInView<HTMLDivElement>()
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      {elements.map((element) => {
-        const Icon = icons[element.name]
-        return (
-          <div
-            key={element.name}
-            className="rounded-xl border border-ink/10 bg-ivory/65 p-4 text-center"
-          >
-            <Icon className="mx-auto mb-3 text-gold" size={22} strokeWidth={1.5} />
-            <p className="font-serif text-2xl text-ink">{element.name}</p>
-            <p className="mt-1 text-xs text-ink-soft">{element.label}</p>
-            <p className="mt-3 rounded-full border border-gold/25 px-2 py-1 text-xs text-gold-dark">
-              {element.strength}
-            </p>
-          </div>
-        )
-      })}
+    <div ref={ref} className="grid grid-cols-5">
+      {elements.map((element, index) => (
+        <div
+          key={element.name}
+          className={`px-1 text-center sm:px-2 ${index > 0 ? 'border-l border-ink/10' : ''}`}
+        >
+          <p className="font-serif text-3xl text-ink sm:text-4xl">{element.name}</p>
+          <p className="mt-6 font-serif text-2xl text-gold-dark sm:text-3xl" aria-hidden="true">
+            <CountUpNumber value={element.count} start={isVisible} />
+          </p>
+          <p className="mt-1 text-[11px] text-ink-soft">{element.label}</p>
+          <p className="mt-2 text-xs text-gold-dark">{element.strength}</p>
+          <span className="sr-only">
+            {element.label}({element.name}) 기운 {element.count}개, {element.strength}
+          </span>
+        </div>
+      ))}
     </div>
   )
 }

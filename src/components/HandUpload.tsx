@@ -1,320 +1,182 @@
-import { Download, RotateCcw, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import type { OverlayVariant, PalmLineCalibration, PalmLineKey } from '../types'
-import ImagePalmOverlay from './ImagePalmOverlay'
+import { detectHandFromImage, NoHandDetectedError } from '../lib/hand/handLandmarker'
+import { HAND_TYPE_LABELS } from '../lib/hand/handFeatures'
+import { trackEvent } from '../lib/analytics'
+import type { HandFeatures, Landmark } from '../types'
+import HandLandmarkOverlay from './HandLandmarkOverlay'
 import PalmLineArt from './PalmLineArt'
-import PalmLineLabeler from './PalmLineLabeler'
-import type { PalmLinePrediction } from '../types'
+import SectionHeader from './SectionHeader'
 
-const defaultCalibration: PalmLineCalibration = {
-  scaleX: 1,
-  scaleY: 1,
-  shiftX: 0,
-  shiftY: 0,
-  edgeWeight: 0,
-}
+type DetectionStatus = 'idle' | 'loading-model' | 'detecting' | 'detected' | 'not-found' | 'error'
 
-const lineOrder: PalmLineKey[] = ['heart', 'head', 'life', 'fate']
-
-function buildAnnotationFileName(fileName?: string) {
-  const baseName = fileName?.replace(/\.[^.]+$/, '') || 'palm-image'
-  return `${baseName}.palm-lines.json`
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max)
-}
-
-function loadImage(file: File) {
+function loadImageFromUrl(objectUrl: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
-    const objectUrl = URL.createObjectURL(file)
-
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl)
-      resolve(image)
-    }
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('이미지를 읽을 수 없습니다.'))
-    }
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('이미지를 읽을 수 없습니다.'))
     image.src = objectUrl
   })
 }
 
-async function estimatePalmLineCalibration(file: File): Promise<PalmLineCalibration> {
-  try {
-    const image = await loadImage(file)
-    const canvas = document.createElement('canvas')
-    const size = 96
-    canvas.width = size
-    canvas.height = size
-    const context = canvas.getContext('2d', { willReadFrequently: true })
-    if (!context) {
-      return defaultCalibration
-    }
-
-    context.drawImage(image, 0, 0, size, size)
-
-    const { data } = context.getImageData(0, 0, size, size)
-    let brightnessTotal = 0
-    let edgeTotal = 0
-    let edgeCenterX = 0
-    let edgeCenterY = 0
-
-    for (let y = 1; y < size - 1; y += 1) {
-      for (let x = 1; x < size - 1; x += 1) {
-        const index = (y * size + x) * 4
-        const rightIndex = (y * size + x + 1) * 4
-        const downIndex = ((y + 1) * size + x) * 4
-        const brightness = (data[index] + data[index + 1] + data[index + 2]) / 3
-        const rightBrightness =
-          (data[rightIndex] + data[rightIndex + 1] + data[rightIndex + 2]) / 3
-        const downBrightness =
-          (data[downIndex] + data[downIndex + 1] + data[downIndex + 2]) / 3
-        const edge = Math.abs(brightness - rightBrightness) + Math.abs(brightness - downBrightness)
-
-        brightnessTotal += brightness
-
-        if (x > 18 && x < 82 && y > 18 && y < 86 && edge > 18) {
-          edgeTotal += edge
-          edgeCenterX += x * edge
-          edgeCenterY += y * edge
-        }
-      }
-    }
-
-    const averageBrightness = brightnessTotal / ((size - 2) * (size - 2))
-    const normalizedEdge = clamp(edgeTotal / 220000, 0, 1)
-    const detectedX = edgeTotal ? edgeCenterX / edgeTotal : 50
-    const detectedY = edgeTotal ? edgeCenterY / edgeTotal : 55
-    const aspect = image.width / image.height
-
-    return {
-      scaleX: clamp(0.92 + aspect * 0.08 + normalizedEdge * 0.08, 0.9, 1.12),
-      scaleY: clamp(1.03 - aspect * 0.04 + normalizedEdge * 0.06, 0.92, 1.12),
-      shiftX: clamp((detectedX - 50) * 0.12, -4, 4),
-      shiftY: clamp((detectedY - 55) * 0.1 + (averageBrightness > 150 ? 1 : -0.5), -4, 4),
-      edgeWeight: normalizedEdge,
-    }
-  } catch {
-    return defaultCalibration
-  }
-}
-
 interface HandUploadProps {
-  isAnalyzing: boolean
-  loadingMessage: string
-  progress: number
-  overlayVariant: OverlayVariant
-  showPalmMarks: boolean
-  onImageSelected: (file: File) => void
+  onConfirm: (file: File, features: HandFeatures) => void
 }
 
-function HandUpload({
-  isAnalyzing,
-  loadingMessage,
-  progress,
-  overlayVariant,
-  showPalmMarks,
-  onImageSelected,
-}: HandUploadProps) {
+function HandUpload({ onConfirm }: HandUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [overlayCalibration, setOverlayCalibration] = useState(defaultCalibration)
-  const [linePrediction, setLinePrediction] = useState<PalmLinePrediction | null>(null)
-  const [isLabeling, setIsLabeling] = useState(false)
-  const [activeLine, setActiveLine] = useState<PalmLineKey>('heart')
-  const [selectedFileName, setSelectedFileName] = useState<string>()
+  const [status, setStatus] = useState<DetectionStatus>('idle')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [features, setFeatures] = useState<HandFeatures | null>(null)
+  const [landmarks, setLandmarks] = useState<Landmark[] | null>(null)
+  const [file, setFile] = useState<File | null>(null)
   const objectUrlRef = useRef<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     return () => {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-      }
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
     }
   }, [])
 
+  const runDetection = async (objectUrl: string) => {
+    setStatus('loading-model')
+    setErrorMessage('')
+    setFeatures(null)
+    setLandmarks(null)
+
+    try {
+      const image = await loadImageFromUrl(objectUrl)
+      setStatus('detecting')
+
+      const result = await detectHandFromImage(image)
+      setFeatures(result.features)
+      setLandmarks(result.landmarks)
+      setStatus('detected')
+      trackEvent('hand_detected', { handType: result.features.handType })
+    } catch (error) {
+      if (error instanceof NoHandDetectedError) {
+        setStatus('not-found')
+        trackEvent('hand_not_found')
+        return
+      }
+      console.error(error)
+      setStatus('error')
+      setErrorMessage(
+        error instanceof Error ? error.message : '손 인식 중 문제가 발생했습니다. 다시 시도해주세요.',
+      )
+    }
+  }
+
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
+    const selectedFile = event.target.files?.[0]
+    if (!selectedFile) return
 
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current)
       objectUrlRef.current = null
     }
 
-    if (!file) {
-      setPreviewUrl(null)
-      setOverlayCalibration(defaultCalibration)
-      setLinePrediction(null)
-      setIsLabeling(false)
-      setActiveLine('heart')
-      setSelectedFileName(undefined)
-      return
-    }
-
-    const objectUrl = URL.createObjectURL(file)
+    const objectUrl = URL.createObjectURL(selectedFile)
     objectUrlRef.current = objectUrl
     setPreviewUrl(objectUrl)
-    setLinePrediction(null)
-    setIsLabeling(false)
-    setActiveLine('heart')
-    setSelectedFileName(file.name)
-    onImageSelected(file)
-    setOverlayCalibration(await estimatePalmLineCalibration(file))
+    setFile(selectedFile)
+    trackEvent('upload')
+    await runDetection(objectUrl)
   }
 
-  const completedLineCount = lineOrder.filter(
-    (line) => linePrediction?.lines[line]?.length === 4,
-  ).length
-
-  const resetActiveLine = () => {
-    setLinePrediction((current) => ({
-      source: 'manual-label',
-      lines: {
-        ...(current?.lines ?? {}),
-        [activeLine]: [],
-      },
-    }))
+  const handleRetryClick = () => {
+    fileInputRef.current?.click()
   }
 
-  const downloadAnnotation = () => {
-    const annotation = {
-      version: 1,
-      image: selectedFileName ?? null,
-      source: 'manual-label',
-      coordinateSpace: 'displayed-image-percent',
-      lines: linePrediction?.lines ?? {},
-    }
-    const blob = new Blob([JSON.stringify(annotation, null, 2)], {
-      type: 'application/json',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = buildAnnotationFileName(selectedFileName)
-    link.click()
-    URL.revokeObjectURL(url)
-  }
+  const isBusy = status === 'loading-model' || status === 'detecting'
 
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 lg:px-10">
+    <section className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-10 md:grid-cols-[1.05fr_0.95fr] md:px-8 lg:px-10">
       <div className="order-2 md:order-1">
-        <div
-          className="relative overflow-hidden rounded-2xl border border-ink/10 bg-ivory p-4"
-        >
+        <div className="relative overflow-hidden rounded-2xl border border-ink/10 bg-ivory p-4">
           {previewUrl ? (
-            <>
-              <img
-                src={previewUrl}
-                alt="업로드된 손 이미지"
-                className="aspect-[4/5] w-full rounded-xl object-cover"
-              />
-              {showPalmMarks ? (
-                <ImagePalmOverlay
-                  variant={overlayVariant}
-                  calibration={overlayCalibration}
-                  prediction={linePrediction}
-                />
+            <div className="relative">
+              <img src={previewUrl} alt="업로드된 손 이미지" className="w-full rounded-xl" />
+              {status === 'detected' && landmarks ? (
+                <HandLandmarkOverlay landmarks={landmarks} animateIn />
               ) : null}
-              {isLabeling ? (
-                <PalmLineLabeler
-                  activeLine={activeLine}
-                  value={linePrediction}
-                  onChange={setLinePrediction}
-                  onActiveLineChange={setActiveLine}
-                />
-              ) : null}
-              {isAnalyzing ? (
-                <div className="absolute inset-4 grid place-items-center rounded-xl bg-black/48 text-center text-gold-dark backdrop-blur-[1px]">
-                  <div>
-                    <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border border-gold-dark/35 border-t-gold" />
-                    <p className="text-sm font-semibold">{loadingMessage}</p>
-                  </div>
+              {isBusy ? (
+                <div className="absolute inset-x-0 bottom-0 flex items-center gap-2.5 rounded-b-xl bg-black/55 px-4 py-3 text-ivory backdrop-blur-[1px]">
+                  <span className="pulse-ink h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                  <p className="text-sm">
+                    {status === 'loading-model' ? '손 관절 인식 모델을 불러오는 중입니다.' : '21개 관절 점을 짚는 중입니다.'}
+                  </p>
                 </div>
               ) : null}
-            </>
+            </div>
           ) : (
             <PalmLineArt compact />
           )}
         </div>
       </div>
       <div className="order-1 md:order-2">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.28em] text-gold">
-          Palm Image
-        </p>
-        <h2 className="font-serif text-3xl leading-tight text-ink sm:text-4xl">
-          자연광의 손 이미지를 중심에 두고 기운의 흐름을 읽습니다.
-        </h2>
-        <p className="mt-5 leading-8 text-ink-soft">
-          업로드가 끝나면 이미지 위에 감정선, 두뇌선, 생명선, 운명선을 바로 표시합니다. 분석 완료 후에는 손금 사주 해석 영역으로 자동 이동합니다.
-        </p>
-        <label className="mt-7 inline-flex cursor-pointer items-center gap-3 rounded-full border border-gold/50 bg-black px-5 py-3 text-sm font-semibold text-ivory transition hover:border-gold hover:bg-ink">
+        <SectionHeader
+          eyebrow="手形"
+          title="자연광에서 손바닥이 잘 보이는 사진을 올려주세요"
+          description="관절 21곳을 찾아 손 모양을 가늠합니다. 분석은 전부 이 화면 안에서 끝나고, 사진은 서버로 보내지 않습니다."
+        />
+        <label className="inline-flex cursor-pointer items-center gap-3 rounded-full border border-gold/50 bg-black px-5 py-3 text-sm font-semibold text-ivory transition hover:border-gold hover:bg-ink active:scale-[0.97]">
           <Upload size={18} />
           {previewUrl ? '다른 손 이미지 업로드' : '손 이미지 업로드'}
           <input
+            ref={fileInputRef}
             type="file"
             accept="image/*"
             className="sr-only"
             onChange={handleImageChange}
           />
         </label>
-        {previewUrl ? (
-          <button
-            type="button"
-            className="ml-3 mt-7 inline-flex w-fit items-center gap-3 rounded-full border border-ink/20 bg-paper px-5 py-3 text-sm font-semibold text-ink transition hover:border-gold"
-            onClick={() => setIsLabeling((current) => !current)}
-          >
-            {isLabeling ? '라벨링 종료' : '손금 라벨링'}
-          </button>
-        ) : null}
-        {previewUrl && isLabeling ? (
-          <div className="mt-5 max-w-md rounded-xl border border-ink/10 bg-paper/80 p-3">
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-ivory px-3 py-2 text-xs font-semibold text-ink shadow-sm transition hover:border-gold"
-                onClick={resetActiveLine}
-              >
-                <RotateCcw size={14} />
-                현재 선 초기화
-              </button>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-ivory px-3 py-2 text-xs font-semibold text-ink shadow-sm transition hover:border-gold"
-                onClick={() => setLinePrediction(null)}
-              >
-                <RotateCcw size={14} />
-                전체 초기화
-              </button>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-gold bg-black px-3 py-2 text-xs font-semibold text-ivory shadow-sm transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-45"
-                disabled={completedLineCount === 0}
-                onClick={downloadAnnotation}
-              >
-                <Download size={14} />
-                JSON 내보내기
-              </button>
-            </div>
-            <p className="mt-3 text-sm leading-7 text-ink-soft">
-              감정선, 지능선, 생명선, 운명선을 차례로 선택하고 각 선의 흐름을 따라 4점을 찍으면 무료 학습 데이터로 쓸 수 있는 좌표가 만들어집니다.
+
+        {status === 'not-found' ? (
+          <div className="mt-5 max-w-md rounded-xl border border-gold/35 bg-paper/82 p-4">
+            <p className="text-sm leading-7 text-gold-dark">
+              이미지에서 손을 찾지 못했습니다. 손바닥 전체가 프레임 안에 들어오도록, 배경과 손의 경계가 또렷한 사진으로
+              다시 시도해주세요.
             </p>
+            <button
+              type="button"
+              onClick={handleRetryClick}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+            >
+              다른 사진으로 다시 시도
+            </button>
           </div>
         ) : null}
-        {isAnalyzing ? (
-          <div className="mt-6 max-w-md" role="status" aria-live="polite">
-            <div className="mb-3 flex items-center justify-between text-xs font-semibold text-gold-dark">
-              <span>{loadingMessage}</span>
-              <span>{progress}%</span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-ink/10">
-              <div
-                className="h-full rounded-full bg-gold transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+
+        {status === 'error' ? (
+          <div className="mt-5 max-w-md rounded-xl border border-gold/35 bg-paper/82 p-4">
+            <p className="text-sm leading-7 text-gold-dark">{errorMessage}</p>
+            <button
+              type="button"
+              onClick={handleRetryClick}
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+            >
+              다시 시도
+            </button>
+          </div>
+        ) : null}
+
+        {status === 'detected' && features ? (
+          <div className="mt-5 max-w-md rounded-xl border border-ink/10 bg-paper/80 p-4">
+            <p className="text-sm font-semibold text-gold-dark">손 인식 완료</p>
+            <ul className="mt-3 grid gap-1.5 text-sm leading-6 text-ink-soft">
+              <li>{features.handedness === 'left' ? '왼손' : '오른손'}으로 인식했습니다.</li>
+              <li>{HAND_TYPE_LABELS[features.handType]}</li>
+            </ul>
+            <button
+              type="button"
+              onClick={() => file && onConfirm(file, features)}
+              className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-gold/50 bg-black px-5 py-3 text-sm font-semibold text-ivory transition hover:border-gold hover:bg-ink active:scale-[0.97]"
+            >
+              다음: 손금 따라 그리기
+            </button>
           </div>
         ) : null}
       </div>

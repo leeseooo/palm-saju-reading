@@ -1,59 +1,90 @@
-import { useRef } from 'react'
-import AnalysisOverlay from './components/AnalysisOverlay'
+import { useEffect, useRef } from 'react'
 import HandUpload from './components/HandUpload'
 import HeroSection from './components/HeroSection'
+import LineTraceStep from './components/LineTraceStep'
+import PrivacyNotice from './components/PrivacyNotice'
 import ReadingReport from './components/ReadingReport'
-import { usePalmAnalysis } from './hooks/usePalmAnalysis'
+import SajuInputForm from './components/SajuInputForm'
+import ShareSection from './components/ShareSection'
+import StepIndicator from './components/StepIndicator'
+import AdSlot from './components/AdSlot'
+import { useAppFlow } from './hooks/useAppFlow'
 import { useReportExport } from './hooks/useReportExport'
+import { initAnalytics } from './lib/analytics'
 
 function App() {
   const reportRef = useRef<HTMLDivElement | null>(null)
   const {
+    step,
+    sajuInput,
+    sajuResult,
+    sajuError,
+    initialSajuFromUrl,
+    imageUrl,
+    handFeatures,
     analysis,
-    analysisProgress,
-    hasStartedAnalysis,
-    interpretationRef,
-    isAnalyzing,
-    loadingMessage,
-    startAnalysis,
-  } = usePalmAnalysis()
-  const {
-    downloadImage,
-    downloadPdf,
-    exportError,
-    isExporting,
-  } = useReportExport(reportRef)
+    submitSaju,
+    confirmHand,
+    completeLines,
+    skipLines,
+    reset,
+  } = useAppFlow()
+  const { downloadImage, downloadPdf, exportError, isExporting } = useReportExport(reportRef)
+  const interpretationRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    initAnalytics()
+  }, [])
 
   return (
     <main className="min-h-screen overflow-hidden bg-hanji text-ink">
       <HeroSection />
+      <StepIndicator current={step} />
+      <PrivacyNotice />
+      <AdSlot className="mx-auto my-6 max-w-6xl" />
 
-      <HandUpload
-        isAnalyzing={isAnalyzing}
-        loadingMessage={loadingMessage}
-        progress={analysisProgress}
-        overlayVariant={analysis.overlayVariant}
-        showPalmMarks={hasStartedAnalysis}
-        onImageSelected={startAnalysis}
-      />
-
-      {isAnalyzing ? (
-        <AnalysisOverlay
-          loadingMessage={loadingMessage}
-          progress={analysisProgress}
-        />
+      {step === 'saju' ? (
+        <div key="saju" className="step-enter">
+          <SajuInputForm
+            initialValue={initialSajuFromUrl ?? undefined}
+            error={sajuError}
+            onSubmit={submitSaju}
+          />
+        </div>
       ) : null}
 
-      {hasStartedAnalysis ? (
-        <ReadingReport
-          analysis={analysis}
-          exportError={exportError}
-          interpretationRef={interpretationRef}
-          isExporting={isExporting}
-          onDownloadImage={downloadImage}
-          onDownloadPdf={downloadPdf}
-          reportRef={reportRef}
-        />
+      {step === 'upload' ? (
+        <div key="upload" className="step-enter">
+          <HandUpload onConfirm={confirmHand} />
+        </div>
+      ) : null}
+
+      {step === 'lines' && imageUrl ? (
+        <div key="lines" className="step-enter">
+          <LineTraceStep imageUrl={imageUrl} onComplete={completeLines} onSkip={skipLines} />
+        </div>
+      ) : null}
+
+      {step === 'report' && analysis && sajuResult && handFeatures && sajuInput ? (
+        <div key="report" className="step-enter">
+          <ReadingReport
+            analysis={analysis}
+            saju={sajuResult}
+            exportError={exportError}
+            interpretationRef={interpretationRef}
+            isExporting={isExporting}
+            onDownloadImage={downloadImage}
+            onDownloadPdf={downloadPdf}
+            reportRef={reportRef}
+          />
+          <ShareSection
+            analysis={analysis}
+            saju={sajuResult}
+            sajuInput={sajuInput}
+            hand={handFeatures}
+            onReset={reset}
+          />
+        </div>
       ) : null}
     </main>
   )

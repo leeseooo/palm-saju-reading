@@ -3,6 +3,7 @@ import type { SajuResult } from '../types'
 import { computeDaeun, computeShinsal } from '../lib/saju'
 import { ELEMENT_COLORS } from '../lib/saju/elementColors'
 import { buildCertificateSummary, certificateDisplayName, formatBirth, formatIssuedAt } from '../lib/certificate'
+import { getIljuType } from '../lib/personality'
 
 // 인라인 hex 전용: html2canvas가 Tailwind v4의 oklch 기반 색을 못 읽는
 // 문제가 있고, 이 카드는 리포트 전체에 적용되는 sanitize 과정
@@ -78,6 +79,7 @@ const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ saju
   const currentDecade = daeun.decades.find((decade) => decade.phase === 'current')
   const summary = buildCertificateSummary(saju, currentDecade?.ganzhi.hanja ?? null)
   const displayName = certificateDisplayName(saju.input)
+  const iljuType = useMemo(() => getIljuType(saju.pillars.day.hanja), [saju])
 
   const pillarRows: Array<{ label: string; hanja: string; stemElement: SajuResult['dayMasterElement']; branchElement: SajuResult['dayMasterElement'] }> = [
     { label: '년주', hanja: saju.pillars.year.hanja, stemElement: saju.pillars.year.stemElement, branchElement: saju.pillars.year.branchElement },
@@ -115,6 +117,13 @@ const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ saju
           </div>
           <MiniSeal />
         </div>
+
+        <p style={{ fontSize: 30, fontWeight: 700, marginTop: 20 }}>
+          나는 <span style={{ color: PALETTE.seal }}>{iljuType.typeName}</span>
+        </p>
+        <p style={{ fontSize: 20, color: PALETTE.goldDark, marginTop: 8 }}>
+          {iljuType.keywords.map((keyword) => `#${keyword}`).join('  ')}
+        </p>
 
         <p style={{ fontSize: 22, color: PALETTE.inkSoft, marginTop: 24 }}>{formatBirth(saju.input)}</p>
 

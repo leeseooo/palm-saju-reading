@@ -4,6 +4,7 @@ import DaeunTimeline from './DaeunTimeline'
 import EnergyFlowSection from './EnergyFlowSection'
 import FinalReadingSection from './FinalReadingSection'
 import PalmInterpretationSection from './PalmInterpretationSection'
+import PersonalityResultSection from './PersonalityResultSection'
 import SajuPillarsSection from './SajuPillarsSection'
 import ShinsalHighlights from './ShinsalHighlights'
 import TemperamentSection from './TemperamentSection'
@@ -32,6 +33,7 @@ function ReadingReport({
 }: ReadingReportProps) {
   return (
     <div ref={reportRef} data-export-report="true" className="bg-hanji">
+      <PersonalityResultSection saju={saju} />
       <TodayFortuneCard saju={saju} />
       <TemperamentSection
         analysis={analysis}

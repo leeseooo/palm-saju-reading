@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { SajuResult } from '../types'
 import { computeDaeun, computeShinsal } from '../lib/saju'
 import { buildCertificateSummary, certificateDisplayName, formatBirth, formatIssuedAt } from '../lib/certificate'
+import { getIljuType } from '../lib/personality'
 import Card from './Card'
 import RevealOnView from './RevealOnView'
 import SealStamp from './SealStamp'
@@ -18,6 +19,7 @@ function CertificateSection({ saju }: CertificateSectionProps) {
   const shinsal = useMemo(() => computeShinsal(saju), [saju])
   const currentDecade = daeun.decades.find((decade) => decade.phase === 'current')
   const summary = buildCertificateSummary(saju, currentDecade?.ganzhi.hanja ?? null)
+  const iljuType = useMemo(() => getIljuType(saju.pillars.day.hanja), [saju])
 
   const pillarRows: Array<{ label: string; hanja: string }> = [
     { label: '년주', hanja: saju.pillars.year.hanja },
@@ -33,6 +35,10 @@ function CertificateSection({ saju }: CertificateSectionProps) {
         <RevealOnView>
           <p className="text-center font-serif text-2xl tracking-[0.3em] text-ink">四柱鑑定書</p>
           <p className="mt-2 text-center text-sm text-ink-soft">{displayName}님의 사주</p>
+          <p className="mt-3 text-center">
+            <span className="font-serif text-lg text-ink">나는 {iljuType.typeName}</span>
+            <span className="ml-2 text-xs text-gold-dark">{iljuType.keywords.join('  /  ')}</span>
+          </p>
 
           <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_auto]">
             <div className="grid gap-4">

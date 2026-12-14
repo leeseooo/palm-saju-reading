@@ -10,6 +10,7 @@ export type AnalyticsEvent =
   | 'result_view'
   | 'share_click'
   | 'export_click'
+  | 'personality_agree'
 
 type GtagFn = (...args: unknown[]) => void
 

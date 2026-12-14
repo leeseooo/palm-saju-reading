@@ -6,12 +6,12 @@ import { TEN_GOD_GROUP, tenGodBetweenStems } from './tenGods'
 
 // 지지 육합(六合)과 충(沖) 조견표. 오늘의 일지가 평소(사주 원국) 일지와
 // 합을 이루는지 충을 이루는지만 간단히 본다.
-const HE_PAIR: Record<string, string> = {
+export const BRANCH_HE_PAIR: Record<string, string> = {
   子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯',
   辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午',
 }
 
-const CHONG_PAIR: Record<string, string> = {
+export const BRANCH_CHONG_PAIR: Record<string, string> = {
   子: '午', 午: '子', 丑: '未', 未: '丑', 寅: '申', 申: '寅',
   卯: '酉', 酉: '卯', 辰: '戌', 戌: '辰', 巳: '亥', 亥: '巳',
 }
@@ -59,8 +59,8 @@ export function computeIljin(saju: SajuResult, now: Date = new Date()): IljinRes
 
   const userDayBranch = saju.pillars.day.hanja[1]
   let branchRelation: '합' | '충' | null = null
-  if (HE_PAIR[userDayBranch] === branchHanja) branchRelation = '합'
-  else if (CHONG_PAIR[userDayBranch] === branchHanja) branchRelation = '충'
+  if (BRANCH_HE_PAIR[userDayBranch] === branchHanja) branchRelation = '합'
+  else if (BRANCH_CHONG_PAIR[userDayBranch] === branchHanja) branchRelation = '충'
 
   const seed = `${pillar.hanja}-${saju.dayMasterStemHanja}-${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
   const base = pickVariant(READING_FRAGMENTS[group], seed, 'iljin')
@@ -71,7 +71,7 @@ export function computeIljin(saju: SajuResult, now: Date = new Date()): IljinRes
         ? ' 평소의 나와 부딪히는 기운이라 평소보다 속도를 늦추는 편이 안전하다.'
         : ''
 
-  const goodBranch = HE_PAIR[branchHanja]
+  const goodBranch = BRANCH_HE_PAIR[branchHanja]
 
   return {
     pillar,

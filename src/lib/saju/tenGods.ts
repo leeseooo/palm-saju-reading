@@ -1,3 +1,4 @@
+import { TEN_GOD_NAMES } from '../../types'
 import type { HiddenStemEntry, MyeongSikDetail, TenGodGroup, TenGodName } from '../../types'
 import { elementThatControls, elementThatGenerates, stemElement, stemYinYang } from './ganzhi'
 
@@ -191,6 +192,31 @@ export function countTenGodGroups(myeongsik: MyeongSikDetail): Record<TenGodGrou
   columns.forEach((column) => {
     if (column.stemTenGod) counts[TEN_GOD_GROUP[column.stemTenGod]] += 1
     counts[TEN_GOD_GROUP[column.branchTenGod]] += 1
+  })
+
+  return counts
+}
+
+const EMPTY_NAME_COUNTS: Record<TenGodName, number> = TEN_GOD_NAMES.reduce(
+  (acc, name) => ({ ...acc, [name]: 0 }),
+  {} as Record<TenGodName, number>,
+)
+
+/**
+ * `countTenGodGroups`와 같은 규칙(일간 자신인 일주 천간은 제외)으로,
+ * 그룹이 아니라 십성 이름(비견/겁재/... 10개) 단위로 센다. 성향 막대
+ * (외향/내향 등) 중 "식상/편재/편관처럼 그룹을 가로지르는 조합"을 쓰는
+ * 축에 필요하다.
+ */
+export function countTenGodNames(myeongsik: MyeongSikDetail): Record<TenGodName, number> {
+  const counts: Record<TenGodName, number> = { ...EMPTY_NAME_COUNTS }
+  const columns = [myeongsik.year, myeongsik.month, myeongsik.day, myeongsik.time].filter(
+    (column): column is NonNullable<typeof column> => column !== null,
+  )
+
+  columns.forEach((column) => {
+    if (column.stemTenGod) counts[column.stemTenGod] += 1
+    counts[column.branchTenGod] += 1
   })
 
   return counts

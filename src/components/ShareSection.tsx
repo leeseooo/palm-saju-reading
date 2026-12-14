@@ -4,7 +4,7 @@ import { canvasToBlob } from '../utils/reportExport'
 import { isKakaoShareAvailable, shareResultImage, shareViaKakao } from '../lib/share/shareActions'
 import { buildShareUrl } from '../lib/share/resultUrl'
 import { trackEvent } from '../lib/analytics'
-import type { HandFeatures, PalmAnalysis, SajuInput, SajuResult } from '../types'
+import type { PalmAnalysis, SajuInput, SajuResult } from '../types'
 import Card from './Card'
 import ResultShareCard from './ResultShareCard'
 import SectionHeader from './SectionHeader'
@@ -13,11 +13,10 @@ interface ShareSectionProps {
   analysis: PalmAnalysis
   saju: SajuResult
   sajuInput: SajuInput
-  hand: HandFeatures
   onReset: () => void
 }
 
-function ShareSection({ analysis, saju, sajuInput, hand, onReset }: ShareSectionProps) {
+function ShareSection({ analysis, saju, sajuInput, onReset }: ShareSectionProps) {
   const cardRef = useRef<HTMLDivElement | null>(null)
   const [status, setStatus] = useState('')
   const [isBusy, setIsBusy] = useState(false)
@@ -130,7 +129,7 @@ function ShareSection({ analysis, saju, sajuInput, hand, onReset }: ShareSection
       </Card>
 
       <div style={{ position: 'fixed', top: 0, left: -99999, pointerEvents: 'none' }} aria-hidden="true">
-        <ResultShareCard ref={cardRef} analysis={analysis} saju={saju} hand={hand} />
+        <ResultShareCard ref={cardRef} saju={saju} />
       </div>
     </section>
   )

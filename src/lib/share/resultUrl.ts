@@ -14,6 +14,7 @@ const PARAM_KEYS = {
   minute: 'min',
   gender: 'g',
   correction: 'corr',
+  name: 'n',
 } as const
 
 export function encodeSajuToSearchParams(input: SajuInput): URLSearchParams {
@@ -27,6 +28,7 @@ export function encodeSajuToSearchParams(input: SajuInput): URLSearchParams {
   params.set(PARAM_KEYS.minute, String(input.minute))
   params.set(PARAM_KEYS.gender, input.gender)
   params.set(PARAM_KEYS.correction, input.applySolarTimeCorrection ? '1' : '0')
+  if (input.name) params.set(PARAM_KEYS.name, input.name)
   return params
 }
 
@@ -60,6 +62,7 @@ export function decodeSajuFromSearchParams(search: string): SajuInput | null {
 
   const hourRaw = params.get(PARAM_KEYS.hour)
   const hour = hourRaw === null || hourRaw === 'unknown' ? null : parseIntOrNull(hourRaw)
+  const name = params.get(PARAM_KEYS.name)
 
   return {
     year,
@@ -71,5 +74,6 @@ export function decodeSajuFromSearchParams(search: string): SajuInput | null {
     minute,
     gender,
     applySolarTimeCorrection: params.get(PARAM_KEYS.correction) === '1',
+    ...(name ? { name } : {}),
   }
 }

@@ -1,10 +1,14 @@
-import { forwardRef } from 'react'
-import type { HandFeatures, PalmAnalysis, SajuResult } from '../types'
-import { HAND_TYPE_LABELS } from '../lib/hand/handFeatures'
+import { forwardRef, useMemo } from 'react'
+import type { SajuResult } from '../types'
+import { computeDaeun, computeShinsal } from '../lib/saju'
+import { ELEMENT_COLORS } from '../lib/saju/elementColors'
+import { buildCertificateSummary, certificateDisplayName, formatBirth, formatIssuedAt } from '../lib/certificate'
 
-// Inline hex colors on purpose: html2canvas can't render Tailwind v4's
-// oklch-based color functions, and this card is captured off-screen, so we
-// skip the class-name sanitation that ReadingReport's export path needs.
+// 인라인 hex 전용: html2canvas가 Tailwind v4의 oklch 기반 색을 못 읽는
+// 문제가 있고, 이 카드는 리포트 전체에 적용되는 sanitize 과정
+// (reportExport.ts) 없이 바로 캡처되기 때문에 Tailwind 클래스 자체를
+// 아예 쓰지 않는다. SealStamp 컴포넌트도 같은 이유로 쓰지 않고, 인장
+// 모양만 똑같이 인라인 스타일로 다시 그린다.
 const PALETTE = {
   hanji: '#efe6d5',
   ink: '#15120e',
@@ -14,21 +18,75 @@ const PALETTE = {
   gold: '#b08a3c',
   goldDark: '#80611f',
   black: '#0b0907',
+  seal: '#ab2b1f',
 }
 
 interface ResultShareCardProps {
-  analysis: PalmAnalysis
   saju: SajuResult
-  hand: HandFeatures
 }
 
 // 1080x1350 (4:5) — a standard shareable portrait card size.
 const CARD_WIDTH = 1080
 const CARD_HEIGHT = 1350
 
-const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ analysis, saju, hand }, ref) => {
-  const summary = analysis.finalSections[0]?.body ?? analysis.finalReading
-  const keywords = analysis.palmReadings.flatMap((reading) => reading.keywords).slice(0, 6)
+function MiniSeal() {
+  const characters = ['鑑', '定', '之', '印']
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: 96,
+        height: 96,
+        background: PALETTE.seal,
+        color: PALETTE.paper,
+        borderRadius: 4,
+        display: 'grid',
+        placeItems: 'center',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 4,
+          border: `2px solid ${PALETTE.paper}b3`,
+          borderRadius: 2,
+        }}
+      />
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          width: 70,
+          height: 70,
+          fontSize: 24,
+        }}
+      >
+        {characters.map((character, index) => (
+          <span key={`${character}-${index}`} style={{ display: 'grid', placeItems: 'center' }}>
+            {character}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ saju }, ref) => {
+  const issuedAt = useMemo(() => new Date(), [])
+  const daeun = useMemo(() => computeDaeun(saju, issuedAt), [saju, issuedAt])
+  const shinsal = useMemo(() => computeShinsal(saju), [saju])
+  const currentDecade = daeun.decades.find((decade) => decade.phase === 'current')
+  const summary = buildCertificateSummary(saju, currentDecade?.ganzhi.hanja ?? null)
+  const displayName = certificateDisplayName(saju.input)
+
+  const pillarRows: Array<{ label: string; hanja: string; stemElement: SajuResult['dayMasterElement']; branchElement: SajuResult['dayMasterElement'] }> = [
+    { label: '년주', hanja: saju.pillars.year.hanja, stemElement: saju.pillars.year.stemElement, branchElement: saju.pillars.year.branchElement },
+    { label: '월주', hanja: saju.pillars.month.hanja, stemElement: saju.pillars.month.stemElement, branchElement: saju.pillars.month.branchElement },
+    { label: '일주', hanja: saju.pillars.day.hanja, stemElement: saju.pillars.day.stemElement, branchElement: saju.pillars.day.branchElement },
+    saju.pillars.time
+      ? { label: '시주', hanja: saju.pillars.time.hanja, stemElement: saju.pillars.time.stemElement, branchElement: saju.pillars.time.branchElement }
+      : { label: '시주', hanja: '모름', stemElement: saju.dayMasterElement, branchElement: saju.dayMasterElement },
+  ]
 
   return (
     <div
@@ -38,8 +96,8 @@ const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ anal
         height: CARD_HEIGHT,
         background: PALETTE.hanji,
         color: PALETTE.ink,
-        fontFamily: "'Songti SC', 'Noto Serif KR', serif",
-        padding: 72,
+        fontFamily: "'Gowun Batang', 'Noto Serif KR', 'Songti SC', serif",
+        padding: 64,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -47,42 +105,81 @@ const ResultShareCard = forwardRef<HTMLDivElement, ResultShareCardProps>(({ anal
       }}
     >
       <div>
-        <p style={{ fontSize: 26, letterSpacing: 10, color: PALETTE.gold, fontWeight: 700, margin: 0 }}>
-          手相四柱
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <div>
+            <p style={{ fontSize: 22, letterSpacing: 8, color: PALETTE.gold, fontWeight: 700, margin: 0 }}>
+              鑑定書
+            </p>
+            <h1 style={{ fontSize: 56, lineHeight: 1.25, margin: '18px 0 0' }}>四柱鑑定書</h1>
+            <p style={{ fontSize: 26, color: PALETTE.inkSoft, marginTop: 14 }}>{displayName}님의 사주</p>
+          </div>
+          <MiniSeal />
+        </div>
+
+        <p style={{ fontSize: 22, color: PALETTE.inkSoft, marginTop: 24 }}>{formatBirth(saju.input)}</p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginTop: 28 }}>
+          {pillarRows.map((row) => (
+            <div
+              key={row.label}
+              style={{
+                border: `1px solid ${PALETTE.ink}22`,
+                borderRadius: 6,
+                padding: '14px 8px',
+                textAlign: 'center',
+              }}
+            >
+              <p style={{ fontSize: 16, color: PALETTE.inkSoft, margin: 0 }}>{row.label}</p>
+              {row.hanja === '모름' ? (
+                <p style={{ fontSize: 22, color: PALETTE.inkSoft, margin: '10px 0 0' }}>모름</p>
+              ) : (
+                <p style={{ fontSize: 34, margin: '8px 0 0' }}>
+                  <span style={{ color: ELEMENT_COLORS[row.stemElement] }}>{row.hanja[0]}</span>
+                  <span style={{ color: ELEMENT_COLORS[row.branchElement] }}>{row.hanja[1]}</span>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <p style={{ fontSize: 24, color: PALETTE.inkSoft, marginTop: 26, lineHeight: 1.6 }}>
+          일간은 {saju.dayMasterStemKorean}({saju.dayMasterStemHanja}), 오행으로는 {saju.dayMasterElement} 기운입니다.
+          {currentDecade ? ` 지금 대운은 ${currentDecade.ganzhi.hanja}(${currentDecade.ganzhi.korean})입니다.` : ''}
         </p>
-        <h1 style={{ fontSize: 64, lineHeight: 1.2, margin: '28px 0 0' }}>손금 사주 리딩</h1>
-        <p style={{ fontSize: 32, color: PALETTE.inkSoft, marginTop: 18 }}>
-          일간 {saju.dayMasterStemKorean}({saju.dayMasterElement}) / {HAND_TYPE_LABELS[hand.handType].slice(0, 12)}
-        </p>
+
+        {shinsal.length > 0 ? (
+          <p style={{ fontSize: 22, color: PALETTE.goldDark, marginTop: 10 }}>
+            확인되는 신살: {shinsal.map((item) => item.label).join(' ')}
+          </p>
+        ) : null}
       </div>
 
       <div
         style={{
           background: 'rgba(251, 246, 234, 0.82)',
-          borderLeft: '6px solid rgba(176, 138, 60, 0.6)',
+          borderLeft: `6px solid ${PALETTE.gold}99`,
           borderRadius: 4,
-          padding: 48,
+          padding: 36,
         }}
       >
-        <p style={{ fontSize: 24, color: PALETTE.goldDark, fontWeight: 700, margin: 0 }}>한 줄 요약</p>
-        <p style={{ fontSize: 30, lineHeight: 1.6, marginTop: 20 }}>{summary}</p>
+        <p style={{ fontSize: 20, color: PALETTE.goldDark, fontWeight: 700, margin: 0 }}>총평</p>
+        <p style={{ fontSize: 26, lineHeight: 1.6, marginTop: 14 }}>{summary}</p>
+        <p style={{ fontSize: 18, color: PALETTE.inkSoft, marginTop: 16 }}>감정일 {formatIssuedAt(issuedAt)}</p>
       </div>
-
-      <p style={{ fontSize: 26, color: PALETTE.goldDark, margin: 0 }}>{keywords.join('   /   ')}</p>
 
       <div
         style={{
           background: PALETTE.black,
           color: PALETTE.ivory,
           borderRadius: 4,
-          padding: '28px 36px',
+          padding: '24px 32px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
         }}
       >
-        <span style={{ fontSize: 28 }}>나도 손금 사주 리딩 받기</span>
-        <span style={{ fontSize: 28, color: PALETTE.gold }}>↗</span>
+        <span style={{ fontSize: 26 }}>나도 사주 감정받기</span>
+        <span style={{ fontSize: 26, color: PALETTE.gold }}>↗</span>
       </div>
     </div>
   )

@@ -33,9 +33,11 @@ function SajuInputForm({ initialValue, error, onSubmit }: SajuInputFormProps) {
   const [applySolarTimeCorrection, setApplySolarTimeCorrection] = useState(
     initialValue?.applySolarTimeCorrection ?? false,
   )
+  const [name, setName] = useState(initialValue?.name ?? '')
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
+    const trimmedName = name.trim()
     onSubmit({
       year,
       month,
@@ -46,6 +48,7 @@ function SajuInputForm({ initialValue, error, onSubmit }: SajuInputFormProps) {
       minute: timeUnknown ? 0 : minute,
       gender,
       applySolarTimeCorrection,
+      ...(trimmedName ? { name: trimmedName } : {}),
     })
   }
 
@@ -58,6 +61,17 @@ function SajuInputForm({ initialValue, error, onSubmit }: SajuInputFormProps) {
       />
       <Card>
         <form className="grid gap-6" onSubmit={handleSubmit}>
+          <label className="grid gap-1 text-sm text-ink-soft">
+            이름/호칭(선택)
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="비워두면 감정서에 귀하로 표시합니다"
+              className="min-h-11 w-full rounded-xl border border-ink/15 bg-ivory px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-gold"
+            />
+          </label>
+
           <div className="grid gap-2">
             <span className="text-sm font-semibold text-ink">달력 기준</span>
             <div className="flex gap-2">

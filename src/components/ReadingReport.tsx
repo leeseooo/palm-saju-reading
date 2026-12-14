@@ -1,9 +1,13 @@
 import type { ExportImageFormat, InterpretationRef, PalmAnalysis, ReportRef, SajuResult } from '../types'
+import CertificateSection from './CertificateSection'
+import DaeunTimeline from './DaeunTimeline'
 import EnergyFlowSection from './EnergyFlowSection'
 import FinalReadingSection from './FinalReadingSection'
 import PalmInterpretationSection from './PalmInterpretationSection'
 import SajuPillarsSection from './SajuPillarsSection'
+import ShinsalHighlights from './ShinsalHighlights'
 import TemperamentSection from './TemperamentSection'
+import TodayFortuneCard from './TodayFortuneCard'
 
 interface ReadingReportProps {
   analysis: PalmAnalysis
@@ -28,6 +32,7 @@ function ReadingReport({
 }: ReadingReportProps) {
   return (
     <div ref={reportRef} data-export-report="true" className="bg-hanji">
+      <TodayFortuneCard saju={saju} />
       <TemperamentSection
         analysis={analysis}
         exportError={exportError}
@@ -36,6 +41,8 @@ function ReadingReport({
         onDownloadPdf={onDownloadPdf}
       />
       <SajuPillarsSection saju={saju} />
+      <DaeunTimeline saju={saju} />
+      <ShinsalHighlights saju={saju} />
       <PalmInterpretationSection
         analysis={analysis}
         interpretationRef={interpretationRef}
@@ -45,6 +52,7 @@ function ReadingReport({
         finalReading={analysis.finalReading}
         finalSections={analysis.finalSections}
       />
+      <CertificateSection saju={saju} />
     </div>
   )
 }

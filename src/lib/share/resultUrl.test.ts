@@ -32,6 +32,18 @@ describe('saju <-> URL round trip', () => {
     expect(decodeSajuFromSearchParams(`?${params.toString()}`)).toEqual(input)
   })
 
+  it('round-trips an optional name', () => {
+    const input: SajuInput = { ...sample, name: '민준' }
+    const params = encodeSajuToSearchParams(input)
+    expect(decodeSajuFromSearchParams(`?${params.toString()}`)).toEqual(input)
+  })
+
+  it('omits the name key entirely when there is no name (old links keep working)', () => {
+    const params = encodeSajuToSearchParams(sample)
+    expect(params.has('n')).toBe(false)
+    expect(decodeSajuFromSearchParams(`?${params.toString()}`)).toEqual(sample)
+  })
+
   it('returns null when required fields are missing', () => {
     expect(decodeSajuFromSearchParams('?y=1996')).toBeNull()
   })

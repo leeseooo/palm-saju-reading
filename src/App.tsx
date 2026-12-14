@@ -81,7 +81,6 @@ function App() {
             analysis={analysis}
             saju={sajuResult}
             sajuInput={sajuInput}
-            hand={handFeatures}
             onReset={reset}
           />
         </div>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateResult } from './generateResult'
+import { buildMyeongSikDetail } from '../saju/myeongsik'
 import type { GanZhiDisplay, HandFeatures, PalmLineFeatureSet, ReadingInputs, SajuResult } from '../../types'
 
 function ganZhi(hanja: string, korean: string, stemElement: SajuResult['dayMasterElement'], branchElement: SajuResult['dayMasterElement']): GanZhiDisplay {
@@ -38,6 +39,12 @@ function makeSaju(overrides: Partial<SajuResult> = {}): SajuResult {
     dominantElements: ['화'],
     deficientElements: [],
     strength: 'balanced',
+    myeongsik: buildMyeongSikDetail('甲', {
+      year: { stem: '丙', branch: '子' },
+      month: { stem: '辛', branch: '卯' },
+      day: { stem: '甲', branch: '午' },
+      time: { stem: '己', branch: '巳' },
+    }),
   }
   return { ...base, ...overrides }
 }
@@ -95,7 +102,7 @@ describe('generateResult determinism', () => {
 describe('generateResult structure', () => {
   it('produces the expected section shapes', () => {
     const result = generateResult(makeInputs())
-    expect(result.temperamentSummary).toHaveLength(4)
+    expect(result.temperamentSummary).toHaveLength(5)
     expect(result.energyPhases).toHaveLength(3)
     expect(result.elements).toHaveLength(5)
     expect(result.palmReadings).toHaveLength(4)

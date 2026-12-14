@@ -62,6 +62,7 @@ function findColorFallback(element: Element, type: ExportColorType) {
     if (classIncludes(element, 'text-gold-dark/88')) return hexToRgba(exportPalette.goldDark, 0.88)
     if (classIncludes(element, 'text-gold-dark')) return exportPalette.goldDark
     if (classIncludes(element, 'text-gold')) return exportPalette.gold
+    if (classIncludes(element, 'text-ink-soft/80')) return hexToRgba(exportPalette.inkSoft, 0.8)
     if (classIncludes(element, 'text-ink-soft')) return exportPalette.inkSoft
     if (classIncludes(element, 'text-ink')) return exportPalette.ink
     if (classIncludes(element, 'text-brown')) return exportPalette.brown
@@ -80,8 +81,10 @@ function findColorFallback(element: Element, type: ExportColorType) {
     if (classIncludes(element, 'bg-gold-dark/14')) return hexToRgba(exportPalette.goldDark, 0.14)
     if (classIncludes(element, 'bg-ink/10')) return hexToRgba(exportPalette.ink, 0.1)
     if (classIncludes(element, 'bg-ivory/65')) return hexToRgba(exportPalette.ivory, 0.65)
+    if (classIncludes(element, 'bg-paper/60')) return hexToRgba(exportPalette.paper, 0.6)
     if (classIncludes(element, 'bg-paper/70')) return hexToRgba(exportPalette.paper, 0.7)
     if (classIncludes(element, 'bg-paper/82')) return hexToRgba(exportPalette.paper, 0.82)
+    if (classIncludes(element, 'bg-paper/90')) return hexToRgba(exportPalette.paper, 0.9)
     if (classIncludes(element, 'bg-black')) return exportPalette.black
     if (classIncludes(element, 'bg-gold')) return exportPalette.gold
     if (classIncludes(element, 'bg-hanji')) return exportPalette.hanji
@@ -99,6 +102,7 @@ function findColorFallback(element: Element, type: ExportColorType) {
     if (classIncludes(element, 'border-gold/40')) return hexToRgba(exportPalette.gold, 0.4)
     if (classIncludes(element, 'border-gold/50')) return hexToRgba(exportPalette.gold, 0.5)
     if (classIncludes(element, 'border-ink/10')) return hexToRgba(exportPalette.ink, 0.1)
+    if (classIncludes(element, 'border-ink/12')) return hexToRgba(exportPalette.ink, 0.12)
     if (classIncludes(element, 'border-ink/15')) return hexToRgba(exportPalette.ink, 0.15)
     if (classIncludes(element, 'border-ink/25')) return hexToRgba(exportPalette.ink, 0.25)
     if (classIncludes(element, 'border-paper/70')) return hexToRgba(exportPalette.paper, 0.7)

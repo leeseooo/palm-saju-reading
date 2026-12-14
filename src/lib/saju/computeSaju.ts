@@ -8,6 +8,8 @@ import {
   stemKorean,
   toGanZhiDisplay,
 } from './ganzhi'
+import { buildMyeongSikDetail } from './myeongsik'
+import { twelveStageKorean } from './tenGods'
 
 /**
  * KST(한국표준시, 동경 135도 기준)는 서울의 실제 평균 태양시보다 약 30분 빠릅니다.
@@ -19,7 +21,7 @@ import {
  */
 const SOLAR_TIME_CORRECTION_MINUTES = 30
 
-function buildSolar(input: SajuInput) {
+export function buildSolar(input: SajuInput) {
   const hour = input.hour ?? 12
   const minute = input.minute ?? 0
 
@@ -128,6 +130,19 @@ export function computeSaju(input: SajuInput): SajuResult {
   const dayMasterStemHanja = eightChar.getDayGan()
   const dayMasterElement = stemElement(dayMasterStemHanja)
 
+  const myeongsik = buildMyeongSikDetail(dayMasterStemHanja, {
+    year: { stem: eightChar.getYearGan(), branch: eightChar.getYearZhi() },
+    month: { stem: eightChar.getMonthGan(), branch: eightChar.getMonthZhi() },
+    day: { stem: eightChar.getDayGan(), branch: eightChar.getDayZhi() },
+    time: input.hour === null ? null : { stem: eightChar.getTimeGan(), branch: eightChar.getTimeZhi() },
+  })
+  myeongsik.year.twelveStage = twelveStageKorean(eightChar.getYearDiShi())
+  myeongsik.month.twelveStage = twelveStageKorean(eightChar.getMonthDiShi())
+  myeongsik.day.twelveStage = twelveStageKorean(eightChar.getDayDiShi())
+  if (myeongsik.time && input.hour !== null) {
+    myeongsik.time.twelveStage = twelveStageKorean(eightChar.getTimeDiShi())
+  }
+
   return {
     input,
     pillars: { year: yearPillar, month: monthPillar, day: dayPillar, time: timePillar },
@@ -138,6 +153,7 @@ export function computeSaju(input: SajuInput): SajuResult {
     dominantElements,
     deficientElements,
     strength: estimateStrength(dayMasterElement, counts),
+    myeongsik,
   }
 }
 

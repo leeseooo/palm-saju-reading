@@ -8,8 +8,10 @@ import type {
   PalmLineKey,
   PalmReading,
   ReadingInputs,
+  TenGodGroup,
   TextSection,
 } from '../../types'
+import { countTenGodGroups } from '../saju/tenGods'
 import {
   DAY_MASTER_FRAGMENTS,
   ELEMENT_LABELS,
@@ -24,6 +26,8 @@ import {
   LINE_LABELS,
   LINE_LENGTH_FRAGMENTS,
   STRENGTH_FRAGMENTS,
+  TEN_GOD_GROUP_DOMINANT_FRAGMENTS,
+  TEN_GOD_GROUP_MISSING_FRAGMENTS,
   THUMB_OPENNESS_FRAGMENTS,
 } from './fragments'
 import { pickVariant } from './hash'
@@ -75,6 +79,24 @@ function describeElementBalance(inputs: ReadingInputs): string {
   return `${dominantText} ${deficientText}`
 }
 
+function describeTenGodGroups(inputs: ReadingInputs): string {
+  const counts = countTenGodGroups(inputs.saju.myeongsik)
+  const entries = Object.entries(counts) as Array<[TenGodGroup, number]>
+  const maxCount = Math.max(...entries.map(([, count]) => count))
+
+  const dominant = maxCount > 0 ? entries.filter(([, count]) => count === maxCount).map(([group]) => group) : []
+  const missing = entries.filter(([, count]) => count === 0).map(([group]) => group)
+
+  if (dominant.length === 0 && missing.length === 0) {
+    return '십성이 비겁, 식상, 재성, 관성, 인성 다섯 갈래에 고르게 퍼져 있어, 어느 한쪽으로 치우친 기질이라기보다 상황에 따라 다른 얼굴을 꺼내 쓰는 쪽에 가깝습니다.'
+  }
+
+  const dominantText = dominant.map((group) => TEN_GOD_GROUP_DOMINANT_FRAGMENTS[group]).join(' ')
+  const missingText = missing.map((group) => TEN_GOD_GROUP_MISSING_FRAGMENTS[group]).join(' ')
+
+  return [dominantText, missingText].filter(Boolean).join(' ')
+}
+
 function buildTemperamentSummary(inputs: ReadingInputs, seed: string): TextSection[] {
   const { saju, hand } = inputs
 
@@ -86,6 +108,10 @@ function buildTemperamentSummary(inputs: ReadingInputs, seed: string): TextSecti
     {
       title: '오행 균형 추정',
       body: describeElementBalance(inputs),
+    },
+    {
+      title: '십성으로 본 기질',
+      body: describeTenGodGroups(inputs),
     },
     {
       title: '에너지 흐름',

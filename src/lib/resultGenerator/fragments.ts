@@ -216,6 +216,36 @@ export const TEN_GOD_GROUP_MISSING_FRAGMENTS: Record<
   인성: '인성은 거의 보이지 않아, 멈춰서 배우거나 기대는 일이 어색할 수 있습니다. 가끔은 속도를 늦추고 도움을 받아들이는 연습이 도움이 됩니다.',
 }
 
+// Saju-only fallbacks for when there is no hand photo (or MediaPipe found no
+// hand) to read. These replace the hand-flavor sentence in each slot rather
+// than leaving a placeholder, so the report still reads as a complete,
+// deliberate piece of writing.
+
+export const NO_HAND_TEMPERAMENT_FRAGMENTS: string[] = [
+  '손 사진 없이 사주 흐름만으로 짚은 결입니다. 그만큼 일간의 기운이 기본 성향의 중심에 더 또렷하게 남습니다.',
+  '이번에는 손 모양 없이 사주만으로 기질을 풀었습니다. 일간과 오행이 만드는 결을 기본 성향으로 삼습니다.',
+]
+
+export const NO_HAND_ENERGY_FRAGMENTS: string[] = [
+  '손 사진이 없어 이 부분은 사주의 강약 흐름만 반영했습니다.',
+  '손 모양 신호 없이, 사주 원국의 강약이 에너지 흐름의 기본 결이 됩니다.',
+]
+
+export const NO_HAND_STRENGTH_FRAGMENTS: string[] = [
+  '손 모양 신호 없이, 사주 원국에 드러난 기운만으로 강점과 약점을 짚었습니다.',
+  '이번에는 손금 쪽 신호가 없어 사주 여덟 글자의 균형으로만 강약점을 가늠했습니다.',
+]
+
+export const NO_HAND_SUMMARY_FRAGMENTS: string[] = [
+  '손 사진 없이 사주만으로 본 결이라, 타고난 기질의 큰 줄기에 집중한 요약입니다.',
+  '이번에는 손 모양 신호 없이, 사주 원국이 보여주는 흐름만 따라갔습니다.',
+]
+
+export const NO_HAND_FINAL_FRAGMENTS: string[] = [
+  '손 모양 분석 없이, 사주 흐름만으로 전체를 묶었습니다. 그만큼 일간과 오행의 결이 이번 리딩의 중심입니다.',
+  '이번에는 손 사진을 보지 않고 사주 원국의 흐름만으로 정리했습니다. 나중에 손 사진을 더하면 더 촘촘한 결을 볼 수 있습니다.',
+]
+
 export const ELEMENT_LABELS: Record<ElementName, string> = {
   목: '성장',
   화: '표현',

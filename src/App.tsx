@@ -25,8 +25,11 @@ function App() {
     analysis,
     submitSaju,
     confirmHand,
+    continueWithoutHand,
     completeLines,
     skipLines,
+    skipPhoto,
+    goToUpload,
     reset,
   } = useAppFlow()
   const { downloadImage, downloadPdf, exportError, isExporting } = useReportExport(reportRef)
@@ -55,7 +58,11 @@ function App() {
 
       {step === 'upload' ? (
         <div key="upload" className="step-enter">
-          <HandUpload onConfirm={confirmHand} />
+          <HandUpload
+            onConfirm={confirmHand}
+            onContinueWithoutHand={continueWithoutHand}
+            onSkipPhoto={skipPhoto}
+          />
         </div>
       ) : null}
 
@@ -65,16 +72,18 @@ function App() {
         </div>
       ) : null}
 
-      {step === 'report' && analysis && sajuResult && handFeatures && sajuInput ? (
+      {step === 'report' && analysis && sajuResult && sajuInput ? (
         <div key="report" className="step-enter">
           <ReadingReport
             analysis={analysis}
             saju={sajuResult}
             exportError={exportError}
+            hasHand={handFeatures !== null}
             interpretationRef={interpretationRef}
             isExporting={isExporting}
             onDownloadImage={downloadImage}
             onDownloadPdf={downloadPdf}
+            onGoToUpload={goToUpload}
             reportRef={reportRef}
           />
           <ShareSection

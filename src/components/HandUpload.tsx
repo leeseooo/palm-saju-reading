@@ -7,6 +7,7 @@ import { trackEvent } from '../lib/analytics'
 import type { HandFeatures, Landmark } from '../types'
 import HandLandmarkOverlay from './HandLandmarkOverlay'
 import PalmLineArt from './PalmLineArt'
+import PhotoGuideTips from './PhotoGuideTips'
 import SectionHeader from './SectionHeader'
 
 type DetectionStatus = 'idle' | 'loading-model' | 'detecting' | 'detected' | 'not-found' | 'error'
@@ -22,9 +23,13 @@ function loadImageFromUrl(objectUrl: string) {
 
 interface HandUploadProps {
   onConfirm: (file: File, features: HandFeatures) => void
+  /** No hand found (or detection errored) — keep going with the photo, skip hand-shape reading. */
+  onContinueWithoutHand: (file: File) => void
+  /** Skip the photo entirely — straight to a saju-only report. */
+  onSkipPhoto: () => void
 }
 
-function HandUpload({ onConfirm }: HandUploadProps) {
+function HandUpload({ onConfirm, onContinueWithoutHand, onSkipPhoto }: HandUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [status, setStatus] = useState<DetectionStatus>('idle')
   const [errorMessage, setErrorMessage] = useState('')
@@ -90,6 +95,11 @@ function HandUpload({ onConfirm }: HandUploadProps) {
     fileInputRef.current?.click()
   }
 
+  const handleContinueWithoutHand = () => {
+    if (!file) return
+    onContinueWithoutHand(file)
+  }
+
   const isBusy = status === 'loading-model' || status === 'detecting'
 
   return (
@@ -122,6 +132,9 @@ function HandUpload({ onConfirm }: HandUploadProps) {
           title="자연광에서 손바닥이 잘 보이는 사진을 올려주세요"
           description="관절 21곳을 찾아 손 모양을 가늠합니다. 분석은 전부 이 화면 안에서 끝나고, 사진은 서버로 보내지 않습니다."
         />
+
+        {!previewUrl ? <PhotoGuideTips className="mb-5 max-w-md" /> : null}
+
         <label className="inline-flex cursor-pointer items-center gap-3 rounded-full border border-gold/50 bg-black px-5 py-3 text-sm font-semibold text-ivory transition hover:border-gold hover:bg-ink active:scale-[0.97]">
           <Upload size={18} />
           {previewUrl ? '다른 손 이미지 업로드' : '손 이미지 업로드'}
@@ -134,32 +147,61 @@ function HandUpload({ onConfirm }: HandUploadProps) {
           />
         </label>
 
+        {!isBusy && status !== 'detected' ? (
+          <button
+            type="button"
+            onClick={onSkipPhoto}
+            className="mt-3 block text-sm font-medium text-ink-soft underline decoration-ink-soft/40 underline-offset-4 transition hover:text-ink"
+          >
+            사진 없이 사주만 보기
+          </button>
+        ) : null}
+
         {status === 'not-found' ? (
           <div className="mt-5 max-w-md rounded-xl border border-gold/35 bg-paper/82 p-4">
             <p className="text-sm leading-7 text-gold-dark">
               이미지에서 손을 찾지 못했습니다. 손바닥 전체가 프레임 안에 들어오도록, 배경과 손의 경계가 또렷한 사진으로
               다시 시도해주세요.
             </p>
-            <button
-              type="button"
-              onClick={handleRetryClick}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
-            >
-              다른 사진으로 다시 시도
-            </button>
+            <PhotoGuideTips variant="compact" className="mt-4" />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleRetryClick}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+              >
+                다른 사진으로 다시 시도
+              </button>
+              <button
+                type="button"
+                onClick={handleContinueWithoutHand}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+              >
+                손 모양 없이 계속하기
+              </button>
+            </div>
           </div>
         ) : null}
 
         {status === 'error' ? (
           <div className="mt-5 max-w-md rounded-xl border border-gold/35 bg-paper/82 p-4">
             <p className="text-sm leading-7 text-gold-dark">{errorMessage}</p>
-            <button
-              type="button"
-              onClick={handleRetryClick}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
-            >
-              다시 시도
-            </button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleRetryClick}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-gold/40 bg-ivory px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+              >
+                다시 시도
+              </button>
+              <button
+                type="button"
+                onClick={handleContinueWithoutHand}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:border-gold active:scale-[0.97]"
+              >
+                손 모양 없이 계속하기
+              </button>
+            </div>
           </div>
         ) : null}
 

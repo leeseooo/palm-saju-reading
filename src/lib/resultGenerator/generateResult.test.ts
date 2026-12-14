@@ -188,3 +188,64 @@ describe('generateResult meaningfully varies with its inputs', () => {
     expect(seen.size).toBeGreaterThanOrEqual(40)
   })
 })
+
+describe('generateResult without a hand photo', () => {
+  function expectNoPlaceholders(result: ReturnType<typeof generateResult>) {
+    const serialized = JSON.stringify(result)
+    expect(serialized).not.toMatch(/undefined/)
+    expect(serialized).not.toMatch(/알 수 없음/)
+    result.temperamentSummary.forEach((section) => {
+      expect(section.body.trim().length).toBeGreaterThan(0)
+    })
+    result.energyPhases.forEach((phase) => {
+      expect(phase.text.trim().length).toBeGreaterThan(0)
+    })
+    result.finalSections.forEach((section) => {
+      expect(section.body.trim().length).toBeGreaterThan(0)
+    })
+    expect(result.finalReading.trim().length).toBeGreaterThan(0)
+  }
+
+  it('produces a complete report when hand is null (photo skipped, lines traced)', () => {
+    const result = generateResult(makeInputs({ hand: null }))
+    expect(result.temperamentSummary).toHaveLength(5)
+    expect(result.energyPhases).toHaveLength(3)
+    expect(result.elements).toHaveLength(5)
+    expect(result.finalSections).toHaveLength(6)
+    expect(result.palmReadings).toHaveLength(4)
+    expectNoPlaceholders(result)
+  })
+
+  it('produces a complete report when hand is null and lines are also skipped', () => {
+    const result = generateResult(
+      makeInputs({
+        hand: null,
+        lines: makeLines({
+          heart: null,
+          head: null,
+          life: null,
+          fate: null,
+          headLifeJoined: false,
+          fatePresent: false,
+          linesTracedCount: 0,
+        }),
+      }),
+    )
+    expect(result.palmReadings).toHaveLength(0)
+    expect(result.temperamentSummary).toHaveLength(5)
+    expect(result.energyPhases).toHaveLength(3)
+    expect(result.finalSections).toHaveLength(6)
+    expectNoPlaceholders(result)
+  })
+
+  it('is deterministic when hand is null', () => {
+    const inputs = makeInputs({ hand: null })
+    expect(generateResult(inputs)).toEqual(generateResult(makeInputs({ hand: null })))
+  })
+
+  it('still varies with saju inputs when hand is null', () => {
+    const resultA = generateResult(makeInputs({ hand: null, saju: makeSaju({ dayMasterElement: '목' }) }))
+    const resultB = generateResult(makeInputs({ hand: null, saju: makeSaju({ dayMasterElement: '수' }) }))
+    expect(resultA.finalReading).not.toBe(resultB.finalReading)
+  })
+})

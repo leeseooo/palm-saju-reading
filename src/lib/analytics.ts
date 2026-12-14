@@ -4,6 +4,8 @@ export type AnalyticsEvent =
   | 'upload'
   | 'hand_detected'
   | 'hand_not_found'
+  | 'hand_skip'
+  | 'photo_skip'
   | 'lines_traced'
   | 'lines_skipped'
   | 'saju_submitted'

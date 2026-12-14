@@ -6,12 +6,16 @@ import SectionHeader from './SectionHeader'
 
 interface PalmInterpretationSectionProps {
   analysis: PalmAnalysis
+  hasHand: boolean
   interpretationRef: InterpretationRef
+  onGoToUpload: () => void
 }
 
 function PalmInterpretationSection({
   analysis,
+  hasHand,
   interpretationRef,
+  onGoToUpload,
 }: PalmInterpretationSectionProps) {
   return (
     <section
@@ -25,9 +29,22 @@ function PalmInterpretationSection({
       <div className="grid content-start gap-5">
         {analysis.palmReadings.length === 0 ? (
           <Card>
-            <p className="leading-7 text-ink-soft">
-              이번에는 손금을 직접 그리지 않아 손금 해석은 생략했습니다. 사주와 손 모양만으로 리포트를 구성했습니다.
-            </p>
+            {hasHand ? (
+              <p className="leading-7 text-ink-soft">
+                이번에는 손금을 직접 그리지 않아 손금 해석은 생략했습니다. 사주와 손 모양만으로 리포트를 구성했습니다.
+              </p>
+            ) : (
+              <>
+                <p className="leading-7 text-ink-soft">손금 풀이는 사진을 올리면 볼 수 있습니다.</p>
+                <button
+                  type="button"
+                  onClick={onGoToUpload}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/50 bg-black px-5 py-3 text-sm font-semibold text-ivory transition hover:border-gold hover:bg-ink active:scale-[0.97]"
+                >
+                  손 사진 올리러 가기
+                </button>
+              </>
+            )}
           </Card>
         ) : null}
         {analysis.palmReadings.map((reading, index) => (

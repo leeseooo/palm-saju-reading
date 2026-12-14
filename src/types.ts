@@ -216,7 +216,8 @@ export interface PalmLineFeatureSet {
 
 export interface ReadingInputs {
   saju: SajuResult
-  hand: HandFeatures
+  /** null when the user skipped the photo, or MediaPipe found no hand. */
+  hand: HandFeatures | null
   lines: PalmLineFeatureSet
 }
 

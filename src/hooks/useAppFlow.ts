@@ -68,10 +68,30 @@ export function useAppFlow() {
     setStep('lines')
   }
 
-  const buildReport = (features: PalmLineFeatureSet) => {
-    if (!sajuResult || !handFeatures) return
+  /**
+   * MediaPipe found no hand (or erred, or the user chose not to retry).
+   * The uploaded photo is still useful for line tracing, so we keep moving
+   * forward instead of dead-ending on "손을 찾지 못했어요".
+   */
+  const continueWithoutHand = (file: File) => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
+    const url = URL.createObjectURL(file)
+    objectUrlRef.current = url
 
-    const result = generateResult({ saju: sajuResult, hand: handFeatures, lines: features })
+    setImageFile(file)
+    setImageUrl(url)
+    setHandFeatures(null)
+    setStep('lines')
+    trackEvent('hand_skip')
+  }
+
+  // `hand` is passed explicitly (not read from the `handFeatures` state)
+  // so callers that just changed it in the same tick (skipPhoto) don't read
+  // a stale value — React state updates aren't applied synchronously.
+  const buildReport = (features: PalmLineFeatureSet, hand: HandFeatures | null) => {
+    if (!sajuResult) return
+
+    const result = generateResult({ saju: sajuResult, hand, lines: features })
     setLineFeatures(features)
     setAnalysis(result)
     setStep('report')
@@ -81,12 +101,30 @@ export function useAppFlow() {
   const completeLines = (prediction: PalmLinePrediction) => {
     const features = computePalmLineFeatures(prediction.lines)
     trackEvent('lines_traced', { count: features.linesTracedCount })
-    buildReport(features)
+    buildReport(features, handFeatures)
   }
 
   const skipLines = () => {
     trackEvent('lines_skipped')
-    buildReport(EMPTY_LINE_FEATURES)
+    buildReport(EMPTY_LINE_FEATURES, handFeatures)
+  }
+
+  /** Skips the photo step entirely: straight from upload to the report, saju-only. */
+  const skipPhoto = () => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+    setImageFile(null)
+    setImageUrl(null)
+    setHandFeatures(null)
+    trackEvent('photo_skip')
+    buildReport(EMPTY_LINE_FEATURES, null)
+  }
+
+  /** Lets the report's "손금 풀이는 사진을 올리면 볼 수 있어요" prompt send the user back. */
+  const goToUpload = () => {
+    setStep('upload')
   }
 
   const reset = () => {
@@ -117,8 +155,11 @@ export function useAppFlow() {
     analysis,
     submitSaju,
     confirmHand,
+    continueWithoutHand,
     completeLines,
     skipLines,
+    skipPhoto,
+    goToUpload,
     reset,
   }
 }

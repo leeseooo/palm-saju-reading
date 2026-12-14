@@ -14,10 +14,12 @@ interface ReadingReportProps {
   analysis: PalmAnalysis
   saju: SajuResult
   exportError: string
+  hasHand: boolean
   interpretationRef: InterpretationRef
   isExporting: boolean
   onDownloadImage: (format: ExportImageFormat) => void
   onDownloadPdf: () => void
+  onGoToUpload: () => void
   reportRef: ReportRef
 }
 
@@ -25,10 +27,12 @@ function ReadingReport({
   analysis,
   saju,
   exportError,
+  hasHand,
   interpretationRef,
   isExporting,
   onDownloadImage,
   onDownloadPdf,
+  onGoToUpload,
   reportRef,
 }: ReadingReportProps) {
   return (
@@ -47,7 +51,9 @@ function ReadingReport({
       <ShinsalHighlights saju={saju} />
       <PalmInterpretationSection
         analysis={analysis}
+        hasHand={hasHand}
         interpretationRef={interpretationRef}
+        onGoToUpload={onGoToUpload}
       />
       <EnergyFlowSection energyPhases={analysis.energyPhases} />
       <FinalReadingSection

@@ -25,6 +25,11 @@ import {
   LINE_CURVATURE_FRAGMENTS,
   LINE_LABELS,
   LINE_LENGTH_FRAGMENTS,
+  NO_HAND_ENERGY_FRAGMENTS,
+  NO_HAND_FINAL_FRAGMENTS,
+  NO_HAND_STRENGTH_FRAGMENTS,
+  NO_HAND_SUMMARY_FRAGMENTS,
+  NO_HAND_TEMPERAMENT_FRAGMENTS,
   STRENGTH_FRAGMENTS,
   TEN_GOD_GROUP_DOMINANT_FRAGMENTS,
   TEN_GOD_GROUP_MISSING_FRAGMENTS,
@@ -52,10 +57,10 @@ function buildSeed(inputs: ReadingInputs): string {
     saju.strength,
     saju.dominantElements.join(','),
     saju.deficientElements.join(','),
-    hand.handType,
-    hand.fingerDominance,
-    hand.thumbOpenness,
-    hand.handedness,
+    hand ? hand.handType : 'no-hand',
+    hand ? hand.fingerDominance : 'no-hand',
+    hand ? hand.thumbOpenness : 'no-hand',
+    hand ? hand.handedness : 'no-hand',
     lineSignature('heart'),
     lineSignature('head'),
     lineSignature('life'),
@@ -103,7 +108,9 @@ function buildTemperamentSummary(inputs: ReadingInputs, seed: string): TextSecti
   return [
     {
       title: '기본 기질',
-      body: `${pickVariant(DAY_MASTER_FRAGMENTS[saju.dayMasterElement], seed, '기질-일간')} ${pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '기질-손')}`,
+      body: hand
+        ? `${pickVariant(DAY_MASTER_FRAGMENTS[saju.dayMasterElement], seed, '기질-일간')} ${pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '기질-손')}`
+        : `${pickVariant(DAY_MASTER_FRAGMENTS[saju.dayMasterElement], seed, '기질-일간')} ${pickVariant(NO_HAND_TEMPERAMENT_FRAGMENTS, seed, '기질-손없음')}`,
     },
     {
       title: '오행 균형 추정',
@@ -115,11 +122,15 @@ function buildTemperamentSummary(inputs: ReadingInputs, seed: string): TextSecti
     },
     {
       title: '에너지 흐름',
-      body: `${pickVariant(STRENGTH_FRAGMENTS[saju.strength], seed, '에너지-강약')} ${pickVariant(HANDEDNESS_FRAGMENTS[hand.handedness], seed, '에너지-손')}`,
+      body: hand
+        ? `${pickVariant(STRENGTH_FRAGMENTS[saju.strength], seed, '에너지-강약')} ${pickVariant(HANDEDNESS_FRAGMENTS[hand.handedness], seed, '에너지-손')}`
+        : `${pickVariant(STRENGTH_FRAGMENTS[saju.strength], seed, '에너지-강약')} ${pickVariant(NO_HAND_ENERGY_FRAGMENTS, seed, '에너지-손없음')}`,
     },
     {
       title: '강점 / 약점',
-      body: `${pickVariant(THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness], seed, '강약점-엄지')} ${pickVariant(FINGER_DOMINANCE_FRAGMENTS[hand.fingerDominance], seed, '강약점-손가락')}`,
+      body: hand
+        ? `${pickVariant(THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness], seed, '강약점-엄지')} ${pickVariant(FINGER_DOMINANCE_FRAGMENTS[hand.fingerDominance], seed, '강약점-손가락')}`
+        : pickVariant(NO_HAND_STRENGTH_FRAGMENTS, seed, '강약점-손없음'),
     },
   ]
 }
@@ -141,17 +152,19 @@ function buildLineReading(key: PalmLineKey, inputs: ReadingInputs): PalmReading 
   if (key === 'fate') {
     sajuSentences.push(FATE_PRESENCE_FRAGMENTS[lines.fatePresent ? 'present' : 'absent'])
   }
-  if (key === 'head') {
-    sajuSentences.push(pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], key, '두뇌선-손유형'))
-  }
-  if (key === 'fate') {
-    sajuSentences.push(pickVariant(FINGER_DOMINANCE_FRAGMENTS[hand.fingerDominance], key, '운명선-손가락'))
-  }
-  if (key === 'heart') {
-    sajuSentences.push(pickVariant(THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness], key, '감정선-엄지'))
-  }
-  if (key === 'life') {
-    sajuSentences.push(pickVariant(HANDEDNESS_FRAGMENTS[hand.handedness], key, '생명선-손방향'))
+  if (hand) {
+    if (key === 'head') {
+      sajuSentences.push(pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], key, '두뇌선-손유형'))
+    }
+    if (key === 'fate') {
+      sajuSentences.push(pickVariant(FINGER_DOMINANCE_FRAGMENTS[hand.fingerDominance], key, '운명선-손가락'))
+    }
+    if (key === 'heart') {
+      sajuSentences.push(pickVariant(THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness], key, '감정선-엄지'))
+    }
+    if (key === 'life') {
+      sajuSentences.push(pickVariant(HANDEDNESS_FRAGMENTS[hand.handedness], key, '생명선-손방향'))
+    }
   }
 
   sajuSentences.push(
@@ -176,7 +189,9 @@ function buildEnergyPhases(inputs: ReadingInputs): EnergyPhase[] {
   const { saju, hand } = inputs
   return ENERGY_PHASES.map((phase) => ({
     phase,
-    text: `${ENERGY_PHASE_BASE[phase][saju.strength]} ${HAND_TYPE_CLOSING[hand.handType]}`,
+    text: hand
+      ? `${ENERGY_PHASE_BASE[phase][saju.strength]} ${HAND_TYPE_CLOSING[hand.handType]}`
+      : ENERGY_PHASE_BASE[phase][saju.strength],
   }))
 }
 
@@ -206,21 +221,26 @@ function complementaryElement(dayMasterElement: ElementName): ElementName {
 function buildFinalSections(inputs: ReadingInputs, seed: string): TextSection[] {
   const { saju, hand, lines } = inputs
   const complement = complementaryElement(saju.dayMasterElement)
-  const handTypeFlavor = pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '요약-손유형')
 
   const strengthLabel = saju.strength === 'strong' ? '신강' : saju.strength === 'weak' ? '신약' : '중화'
-  const summary = `일간 ${saju.dayMasterStemKorean}(${saju.dayMasterElement}) × ${strengthLabel} × ${ELEMENT_LABELS[hand.handType === 'earth' ? '토' : hand.handType === 'air' ? '금' : hand.handType === 'fire' ? '화' : '수']} 느낌의 손, 이 셋이 겹쳐진 조합입니다. ${handTypeFlavor}`
+  const summary = hand
+    ? `일간 ${saju.dayMasterStemKorean}(${saju.dayMasterElement}) × ${strengthLabel} × ${ELEMENT_LABELS[hand.handType === 'earth' ? '토' : hand.handType === 'air' ? '금' : hand.handType === 'fire' ? '화' : '수']} 느낌의 손, 이 셋이 겹쳐진 조합입니다. ${pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '요약-손유형')}`
+    : `일간 ${saju.dayMasterStemKorean}(${saju.dayMasterElement}) × ${strengthLabel}, 사주 흐름을 중심으로 정리한 조합입니다. ${pickVariant(NO_HAND_SUMMARY_FRAGMENTS, seed, '요약-손없음')}`
 
   const wealth = `재물운은 금(金, 판단)과 토(土, 중심)의 기운을 특히 눈여겨봅니다. ${
     saju.deficientElements.includes('금') || saju.deficientElements.includes('토')
       ? '지금 사주에는 그 기운이 약해, 손해를 빠르게 인정하고 구조를 바꾸는 판단이 느릴 수 있습니다. 숫자를 정기적으로 점검하는 습관이 안전망이 됩니다.'
       : '사주 안에서 그 기운이 살아 있어, 손해 보는 구조를 오래 끌고 가지 않는 편입니다.'
-  } ${hand.handType === 'earth' ? '토형 손답게 눈에 보이는 결과물로 자산을 쌓는 쪽이 체질에 맞습니다.' : hand.handType === 'air' ? '금형 손답게 숫자와 계약 조건을 꼼꼼히 따질수록 돈이 덜 샙니다.' : hand.handType === 'fire' ? '화형 손답게 충동적인 결제가 돈이 새는 구멍이 되기 쉬우니 주의가 필요합니다.' : '수형 손답게 분위기에 휩쓸린 소비보다 미리 정해둔 기준이 도움이 됩니다.'}`
+  }${
+    hand
+      ? ` ${hand.handType === 'earth' ? '토형 손답게 눈에 보이는 결과물로 자산을 쌓는 쪽이 체질에 맞습니다.' : hand.handType === 'air' ? '금형 손답게 숫자와 계약 조건을 꼼꼼히 따질수록 돈이 덜 샙니다.' : hand.handType === 'fire' ? '화형 손답게 충동적인 결제가 돈이 새는 구멍이 되기 쉬우니 주의가 필요합니다.' : '수형 손답게 분위기에 휩쓸린 소비보다 미리 정해둔 기준이 도움이 됩니다.'}`
+      : ''
+  }`
 
   const heartFeature = lines.heart
-  const love = `연애운은 감정선과 엄지 벌어짐을 함께 봅니다. ${
+  const love = `연애운은 ${hand ? '감정선과 엄지 벌어짐을 함께 봅니다.' : '감정선의 흐름을 중심으로 봅니다.'} ${
     heartFeature ? LINE_CURVATURE_FRAGMENTS.heart[heartFeature.curvatureCategory] : '이번에는 감정선을 따로 그리지 않아 손금 쪽 신호는 생략하고 사주 쪽 흐름만 반영합니다.'
-  } ${THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness][0]} ${saju.strength === 'weak' ? '신약한 일간일수록 관계에서 받는 지지가 운에 크게 작용하니, 일방적으로 맞춰주기보다 서로 기대는 균형이 중요합니다.' : '스스로 중심이 뚜렷한 만큼, 상대의 속도를 존중해주는 연습이 관계를 더 길게 만듭니다.'}`
+  }${hand ? ` ${THUMB_OPENNESS_FRAGMENTS[hand.thumbOpenness][0]}` : ''} ${saju.strength === 'weak' ? '신약한 일간일수록 관계에서 받는 지지가 운에 크게 작용하니, 일방적으로 맞춰주기보다 서로 기대는 균형이 중요합니다.' : '스스로 중심이 뚜렷한 만큼, 상대의 속도를 존중해주는 연습이 관계를 더 길게 만듭니다.'}`
 
   const headFeature = lines.head
   const fateFeature = lines.fate
@@ -241,9 +261,13 @@ function buildFinalSections(inputs: ReadingInputs, seed: string): TextSection[] 
       : '손금에서 유난히 굴곡지거나 짧게 끊긴 선이 있었다면, 그 영역에서 변화의 폭이 크다는 신호로 받아들이고 미리 완충 장치를 마련해두는 편이 좋습니다.'
   }`
 
-  const loop = `궁합으로 눈여겨볼 기운은 ${complement}(${ELEMENT_LABELS[complement]})입니다. 일간 ${saju.dayMasterElement}을(를) 직접 생(生)해주는 오행이라, 이 기운이 강한 사람이나 환경을 만나면 같은 사주라도 운이 한결 수월하게 풀리는 편입니다. 손 쪽에서는 ${
-    hand.handType === 'earth' ? '금형이나 수형처럼 섬세하게 계획을 짜주는 쪽' : hand.handType === 'air' ? '화형이나 토형처럼 일단 실행하고 현장에서 조율해주는 쪽' : hand.handType === 'fire' ? '금형이나 토형처럼 속도를 따라오며 기록과 정리를 맡아주는 쪽' : '화형이나 토형처럼 결정을 당겨주는 쪽'
-  }과 팀을 이루면 궁합이 좋습니다.`
+  const loop = `궁합으로 눈여겨볼 기운은 ${complement}(${ELEMENT_LABELS[complement]})입니다. 일간 ${saju.dayMasterElement}을(를) 직접 생(生)해주는 오행이라, 이 기운이 강한 사람이나 환경을 만나면 같은 사주라도 운이 한결 수월하게 풀리는 편입니다.${
+    hand
+      ? ` 손 쪽에서는 ${
+          hand.handType === 'earth' ? '금형이나 수형처럼 섬세하게 계획을 짜주는 쪽' : hand.handType === 'air' ? '화형이나 토형처럼 일단 실행하고 현장에서 조율해주는 쪽' : hand.handType === 'fire' ? '금형이나 토형처럼 속도를 따라오며 기록과 정리를 맡아주는 쪽' : '화형이나 토형처럼 결정을 당겨주는 쪽'
+        }과 팀을 이루면 궁합이 좋습니다.`
+      : ''
+  }`
 
   return [
     { title: '한 줄 요약', body: summary },
@@ -261,12 +285,16 @@ function buildFinalReading(inputs: ReadingInputs, seed: string): string {
   return [
     pickVariant(DAY_MASTER_FRAGMENTS[saju.dayMasterElement], seed, '종합-일간'),
     pickVariant(STRENGTH_FRAGMENTS[saju.strength], seed, '종합-강약'),
-    pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '종합-손유형'),
+    hand
+      ? pickVariant(HAND_TYPE_FRAGMENTS[hand.handType], seed, '종합-손유형')
+      : pickVariant(NO_HAND_FINAL_FRAGMENTS, seed, '종합-손없음'),
     inputs.lines.linesTracedCount > 0
       ? `직접 그린 손금 ${inputs.lines.linesTracedCount}개 선까지 더해 읽으면, ${
           inputs.lines.headLifeJoined ? '신중하게 재보고 움직이는 결과, 과 ' : '독립적으로 치고 나가는 결과, 과 '
         }${inputs.lines.fatePresent ? '스스로 방향을 설계하려는 의지' : '상황에 맞춰 유연하게 방향을 바꾸는 태도'}가 사주 쪽 기질과 비슷한 결을 그립니다.`
-      : '이번에는 손금을 따로 그리지 않아, 사주와 손 모양만으로 전체 흐름을 정리했습니다.',
+      : hand
+        ? '이번에는 손금을 따로 그리지 않아, 사주와 손 모양만으로 전체 흐름을 정리했습니다.'
+        : '이번에는 손금도, 손 모양도 없이 사주 흐름만으로 전체를 정리했습니다.',
   ].join(' ')
 }
 

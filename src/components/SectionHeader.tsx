@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
+
 interface SectionHeaderProps {
   eyebrow: string
   title: string
-  description?: string
+  description?: ReactNode
 }
 
 function SectionHeader({ eyebrow, title, description }: SectionHeaderProps) {

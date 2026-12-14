@@ -1,16 +1,46 @@
 import { ArrowRight, Download, RotateCcw, SkipForward } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import PalmLineLabeler from './PalmLineLabeler'
 import SectionHeader from './SectionHeader'
 import type { PalmLineKey, PalmLinePrediction } from '../types'
 
 const lineOrder: PalmLineKey[] = ['heart', 'head', 'life', 'fate']
 
-const lineGuide: Record<PalmLineKey, { label: string; instruction: string }> = {
-  heart: { label: '감정선', instruction: '새끼손가락 아래부터 검지 쪽으로 이어지는 감정선을 따라 4개의 점을 순서대로 찍어주세요.' },
-  head: { label: '두뇌선', instruction: '엄지와 검지 사이에서 시작해 손바닥을 가로지르는 두뇌선을 따라 4개의 점을 찍어주세요.' },
-  life: { label: '생명선', instruction: '엄지 쪽 손바닥 가장자리를 따라 둥글게 감싸는 생명선을 따라 4개의 점을 찍어주세요.' },
-  fate: { label: '운명선', instruction: '손목에서 중지 쪽으로 세로로 이어지는 운명선을 따라 4개의 점을 찍어주세요. 선이 흐릿하면 건너뛰어도 괜찮습니다.' },
+const strong = 'font-semibold text-ink'
+
+const lineGuide: Record<PalmLineKey, { label: string; instruction: ReactNode }> = {
+  heart: {
+    label: '감정선',
+    instruction: (
+      <>
+        <strong className={strong}>새끼손가락 아래부터 검지 쪽으로</strong> 이어지는 감정선을 따라 4개의 점을 순서대로 찍어주세요.
+      </>
+    ),
+  },
+  head: {
+    label: '두뇌선',
+    instruction: (
+      <>
+        <strong className={strong}>엄지와 검지 사이에서 시작해 손바닥을 가로지르는</strong> 두뇌선을 따라 4개의 점을 찍어주세요.
+      </>
+    ),
+  },
+  life: {
+    label: '생명선',
+    instruction: (
+      <>
+        <strong className={strong}>엄지 쪽 손바닥 가장자리를 둥글게 감싸는</strong> 생명선을 따라 4개의 점을 찍어주세요.
+      </>
+    ),
+  },
+  fate: {
+    label: '운명선',
+    instruction: (
+      <>
+        <strong className={strong}>손목에서 중지 쪽으로 세로로</strong> 이어지는 운명선을 따라 4개의 점을 찍어주세요. 선이 흐릿하면 건너뛰어도 괜찮습니다.
+      </>
+    ),
+  },
 }
 
 interface LineTraceStepProps {
